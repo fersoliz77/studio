@@ -1,45 +1,36 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Button } from "./ui/button";
-import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { AnimatePresence, motion } from "framer-motion";
+import { useTranslation } from 'react-i18next';
 import { useThemeToggle } from './theme-provider';
 
+/*
+ * Interruptor de tema (mismo diseño que Vibe Studio): cielo de día con sol y
+ * nubes; de noche, luna y estrellas. Estilos en globals.css (.pref-switch).
+ */
 export function ThemeToggle() {
   const [mounted, setMounted] = useState(false);
-  const { setTheme, theme } = useTheme();
+  const { resolvedTheme } = useTheme();
   const { toggleThemeWithEvent } = useThemeToggle();
+  const { t } = useTranslation();
 
-  // useEffect only runs on the client, so now we can safely show the UI
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  useEffect(() => setMounted(true), []);
 
-  if (!mounted) {
-    // Render a placeholder or null on the server and until mounted on the client
-    return <Button variant="outline" size="icon" disabled aria-label="Toggle theme"/>;
-  }
+  const isDark = mounted && resolvedTheme === 'dark';
 
   return (
-    <Button variant="outline" size="icon" onClick={toggleThemeWithEvent}>
-      <AnimatePresence initial={false} mode="wait">
-        <motion.div
-          key={theme === 'dark' ? 'moon' : 'sun'}
-          initial={{ y: -20, opacity: 0, rotate: -90 }}
-          animate={{ y: 0, opacity: 1, rotate: 0 }}
-          exit={{ y: 20, opacity: 0, rotate: 90 }}
-          transition={{ duration: 0.3, ease: 'easeInOut' }}
-          className="h-full w-full flex items-center justify-center"
-        >
-          {theme === 'dark' ? (
-            <Moon className="h-[1.2rem] w-[1.2rem]" />
-          ) : (
-            <Sun className="h-[1.2rem] w-[1.2rem]" />
-          )}
-        </motion.div>
-      </AnimatePresence>
-      <span className="sr-only">Toggle theme</span>
-    </Button>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={isDark}
+      aria-label={t('header.darkMode')}
+      title={t('header.darkMode')}
+      className={`pref-switch pref-switch--theme${isDark ? ' is-on' : ''}`}
+      onClick={toggleThemeWithEvent}
+      disabled={!mounted}
+    >
+      <span className="pref-switch__scene" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+      <span className="pref-switch__knob" aria-hidden="true" />
+    </button>
   );
 }

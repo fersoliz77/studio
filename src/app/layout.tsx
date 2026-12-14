@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { inter } from './fonts';
+import { inter, display } from './fonts';
 import './globals.css';
 import { I18nProviderClient } from '@/components/i18n-provider-client';
 import { headers } from 'next/headers';
@@ -8,9 +8,15 @@ import { useTranslation } from '@/i18n'; // Import the server-side useTranslatio
 import { defaultNS } from '@/i18n/config'; // Import defaultNS
 
 export const metadata: Metadata = {
-  title: 'Portfolio',
-  description: 'A personal portfolio website.',
-  keywords: ['portfolio', 'web development', 'frontend', 'backend', 'react', 'next.js'],
+  title: 'Fer Soliz · Construyo productos reales con IA',
+  description:
+    'Fly Delivery, GetBackplate, Vibe Studio, Bajo Flores y FM Bajo Flores 88.1: productos publicados y en uso, construidos con IA de punta a punta.',
+  keywords: ['Fer Soliz', 'productos con IA', 'AI product builder', 'founder', 'Next.js', 'Flutter', 'Buenos Aires'],
+  openGraph: {
+    title: 'Fer Soliz · Construyo productos reales con IA',
+    description: 'Cinco productos publicados: delivery, software para restaurantes, educación, una app de barrio y una radio.',
+    type: 'website',
+  },
 };
 
 export default async function RootLayout({
@@ -24,7 +30,7 @@ export default async function RootLayout({
 
   return (
     <html lang={lang} className="!scroll-smooth" suppressHydrationWarning>
-      <body className={`${inter.className} antialiased`}>
+      <body className={`${inter.variable} ${display.variable} font-sans antialiased`}>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

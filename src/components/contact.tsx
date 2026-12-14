@@ -6,8 +6,10 @@ import { Textarea } from "./ui/textarea";
 import { Button } from "./ui/button";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
-import { FaEnvelope, FaPhone, FaMapMarkerAlt, FaPaperPlane } from 'react-icons/fa';
+import Image from 'next/image';
+import { FaEnvelope, FaPaperPlane, FaWhatsapp } from 'react-icons/fa';
 import { useToast } from "@/components/ui/use-toast";
+import { RevealWords } from "./fx";
 
 export function Contact() {
   const { t } = useTranslation();
@@ -52,73 +54,68 @@ export function Contact() {
   };
 
   const itemVariants = {
-    hidden: { opacity: 0, y: 50 },
+    hidden: { opacity: 0, y: 30 },
     visible: { opacity: 1, y: 0 }
   };
 
   return (
-    <section id="contact" className="py-20 md:py-28 bg-card">
+    <section id="contact" className="scroll-mt-20 py-20 md:py-28 border-t">
       <div className="container mx-auto px-4 md:px-6">
         <motion.div
-          className="text-center mb-12"
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.5 }}
-          variants={itemVariants}
-        >
-          <h2 className="text-3xl md:text-4xl font-bold font-headline">{t('contact.title')}</h2>
-          <p className="text-lg text-muted-foreground mt-2">{t('contact.description')}</p>
-        </motion.div>
-        <motion.div
-          className="grid grid-cols-1 md:grid-cols-2 gap-12"
+          className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20"
           variants={containerVariants}
           initial="hidden"
           whileInView="visible"
-          viewport={{ once: true, amount: 0.3 }}
+          viewport={{ once: true, amount: 0.2 }}
         >
-          <div className="space-y-8">
-            <motion.div className="flex items-center gap-4" variants={itemVariants}>
-              <div className="bg-primary text-primary-foreground rounded-full h-12 w-12 flex items-center justify-center">
-                <FaEnvelope className="h-6 w-6" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold">{t('contact.emailTitle')}</h3>
-                <a href={`mailto:${t('contact.email')}`} className="text-muted-foreground hover:text-primary transition-colors">
-                  {t('contact.email')}
-                </a>
-              </div>
-            </motion.div>
-            <motion.div className="flex items-center gap-4" variants={itemVariants}>
-              <div className="bg-primary text-primary-foreground rounded-full h-12 w-12 flex items-center justify-center">
-                <FaPhone className="h-6 w-6" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold">{t('contact.phoneTitle')}</h3>
-                <p className="text-muted-foreground">{t('contact.phone')}</p>
-              </div>
-            </motion.div>
-            <motion.div className="flex items-center gap-4" variants={itemVariants}>
-              <div className="bg-primary text-primary-foreground rounded-full h-12 w-12 flex items-center justify-center">
-                <FaMapMarkerAlt className="h-6 w-6" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold">{t('contact.locationTitle')}</h3>
-                <p className="text-muted-foreground">{t('contact.location')}</p>
-              </div>
-            </motion.div>
-          </div>
           <motion.div variants={itemVariants}>
-            <Card>
+            <p className="text-sm font-semibold uppercase tracking-wider text-live">{t('contact.eyebrow')}</p>
+            <h2 className="mt-3 font-headline text-4xl md:text-6xl font-bold tracking-tight text-balance">
+              <RevealWords text={t('contact.title')} />
+            </h2>
+            <p className="mt-4 text-lg text-muted-foreground leading-relaxed">{t('contact.description')}</p>
+
+            <div className="mt-8 flex flex-col sm:flex-row gap-3">
+              <Button asChild size="lg" className="h-12">
+                <a href="https://wa.me/5491160390824" target="_blank" rel="noopener noreferrer">
+                  <FaWhatsapp className="mr-2 h-5 w-5" /> {t('contact.whatsapp')} · {t('contact.phone')}
+                </a>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="h-12">
+                <a href={`mailto:${t('contact.email')}`}>
+                  <FaEnvelope className="mr-2 h-4 w-4" /> {t('contact.email')}
+                </a>
+              </Button>
+            </div>
+
+            <div className="mt-12 flex items-start gap-5 rounded-2xl border bg-card p-5">
+              <Image
+                src="/profile.png"
+                alt={t('contact.aboutName')}
+                width={72}
+                height={72}
+                className="h-16 w-16 shrink-0 rounded-full object-cover"
+              />
+              <div>
+                <p className="font-semibold">{t('contact.aboutName')}</p>
+                <p className="text-sm text-muted-foreground">{t('contact.aboutRole')} · {t('contact.location')}</p>
+                <p className="mt-2 text-sm leading-relaxed text-foreground/80">{t('contact.aboutText')}</p>
+              </div>
+            </div>
+          </motion.div>
+
+          <motion.div variants={itemVariants}>
+            <Card className="rounded-2xl">
               <CardHeader>
                 <CardTitle>{t('contact.formTitle')}</CardTitle>
                 <CardDescription>{t('contact.formDescription')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <form ref={form} onSubmit={sendEmail} className="space-y-4">
-                  <Input name="from_name" placeholder={t('contact.namePlaceholder')} required />
-                  <Input type="email" name="from_email" placeholder={t('contact.emailPlaceholder')} required />
-                  <Textarea name="message" placeholder={t('contact.messagePlaceholder')} rows={5} required />
-                  <Button type="submit" size="lg" className="w-full md:w-auto transition-transform duration-300 hover:scale-105" disabled={isSending}>
+                  <Input name="from_name" aria-label={t('contact.namePlaceholder')} placeholder={t('contact.namePlaceholder')} required />
+                  <Input type="email" name="from_email" aria-label={t('contact.emailPlaceholder')} placeholder={t('contact.emailPlaceholder')} required />
+                  <Textarea name="message" aria-label={t('contact.messagePlaceholder')} placeholder={t('contact.messagePlaceholder')} rows={6} required />
+                  <Button type="submit" size="lg" className="w-full" disabled={isSending}>
                     <FaPaperPlane className="mr-2 h-4 w-4" /> {isSending ? t('contact.sendingMessage') : t('contact.sendMessage')}
                   </Button>
                 </form>

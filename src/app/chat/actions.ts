@@ -9,94 +9,47 @@ import { google } from '@ai-sdk/google';
 import translationEN from '@/../public/locales/en/translation.json';
 import translationES from '@/../public/locales/es/translation.json';
 
-// Helper to get portfolio context from the already imported JSON module.
+import { products } from '@/content/products';
+import { skills, skillCategories, text } from '@/content/skills';
+
+// Arma el contexto del asistente a partir de los mismos textos que muestra la página.
 function getPortfolioContext(lang: string): string {
   try {
-    const data = lang === 'es' ? translationES : translationEN;
+    const data: any = lang === 'es' ? translationES : translationEN;
+    if (!data) throw new Error(`Translation data for lang '${lang}' not found.`);
 
-    if (!data) {
-      throw new Error(`Translation data for lang '${lang}' not found.`);
+    const lines: string[] = [];
+    lines.push(`--- Portfolio Information (${lang}) ---`);
+    lines.push(`Name: ${data.contact.aboutName}`);
+    lines.push(`Role: ${data.contact.aboutRole}`);
+    lines.push(`Headline: ${data.hero.titleStart} ${data.hero.titleHighlight} ${data.hero.titleEnd}`);
+    lines.push(`Summary: ${data.hero.description} ${data.hero.secondary}`);
+    lines.push(`About: ${data.contact.aboutText}`);
+
+    lines.push('', 'Products (all live):');
+    for (const p of products) {
+      const item = data.products.items[p.id];
+      lines.push(
+        `- ${p.name} (${p.url}) — ${item.category}. Status: ${item.status}.`,
+        `  What it is: ${item.tagline}`,
+        `  Problem: ${item.problem}`,
+        `  What was built: ${(item.built as string[]).join(' ')}`,
+        `  Platforms: ${p.platforms.join(', ')}. Stack: ${p.stack.join(', ')}.${p.playStoreUrl ? ` Google Play: ${p.playStoreUrl}` : ''}`,
+      );
     }
 
-    let context = `
-    --- Portfolio Information (${lang}) ---
-    `;
-
-    // General Info (Hero & About)
-    if (data.hero) {
-      context += `
-    About the Developer:
-    Name: ${data.hero.name}
-    Role: ${data.hero.badge}
-    Description: ${data.hero.description} ${data.hero.secondaryDescription}
-    Tagline: ${data.hero.tagline}
-    `;
+    lines.push('', `How I build: ${data.how.title}. ${data.how.description}`);
+    for (const c of data.how.capabilities) lines.push(`- ${c.title}: ${c.text} (proof: ${c.proof.join(', ')})`);
+    lines.push('Process: ' + data.how.process.map((s: any) => `${s.title} — ${s.text}`).join(' | '));
+    for (const c of skillCategories) {
+      if (c.id === 'featured') continue;
+      const list = skills.filter((s) => s.category === c.id).map((s) => `${text(s.name, lang)}${s.products?.length ? ` (used in ${s.products.join(', ')})` : ''}`);
+      lines.push(`Skills — ${text(c.label, lang)}: ${list.join(', ')}`);
     }
 
-    if (data.about) {
-      context += `
-    More About Fer Soliz:
-    ${data.about.description}
-    How I Work: ${data.about.howIWorkDescription}
-    Ideal Clients: ${Array.isArray(data.about.idealClientsList) ? data.about.idealClientsList.join(', ') : ''}
-    Services Offered: ${Array.isArray(data.about.servicesList) ? data.about.servicesList.join(', ') : ''}
-    `;
-    }
-
-    // Skills
-    if (data.skills && data.skills.categories) {
-      context += `
-    Skills:
-    `;
-      for (const categoryKey in data.skills.categories) {
-        const category = data.skills.categories[categoryKey as keyof typeof data.skills.categories];
-        if (category && Array.isArray(category.items)) {
-           context += `  ${category.title}: ${category.items.map((item: { name: any; }) => item.name).join(', ')}\n`;
-        }
-      }
-      if (data.skills.softSkills && Array.isArray(data.skills.softSkills.items)) {
-        context += `  Soft Skills: ${data.skills.softSkills.items.map((item: { name: any; }) => item.name).join(', ')}\n`;
-      }
-    }
-
-    // Projects
-    if (data.projects && data.projects.project1 && data.projects.project2) {
-      context += `
-    Projects:
-    Project 1: ${data.projects.project1.title}
-    What it is: ${data.projects.project1.what}
-    Problem: ${data.projects.project1.problem}
-    Solution: ${data.projects.project1.solution}
-    Role: ${data.projects.project1.role}
-    Technologies: ${Array.isArray(data.projects.project1.technologies) ? data.projects.project1.technologies.join(', ') : ''}
-    Status: ${data.projects.project1.status}
-    Demo: ${data.projects.project1.demoUrl}
-
-    Project 2: ${data.projects.project2.title}
-    What it is: ${data.projects.project2.what}
-    Goal: ${data.projects.project2.goal}
-    Role: ${data.projects.project2.role}
-    Technologies: ${Array.isArray(data.projects.project2.technologies) ? data.projects.project2.technologies.join(', ') : ''}
-    Status: ${data.projects.project2.status}
-    Demo: ${data.projects.project2.demoUrl}
-    `;
-    }
-
-    // Contact Info
-    if (data.contact) {
-      context += `
-    Contact Information:
-    Email: ${data.contact.email}
-    Phone/WhatsApp: ${data.contact.phone}
-    Location: ${data.contact.location}
-    `;
-    }
-
-    context += `
-    --- End Portfolio Information ---
-    `;
-
-    return context;
+    lines.push('', 'Contact:', `Email: ${data.contact.email}`, `WhatsApp: ${data.contact.phone}`, `Location: ${data.contact.location}`);
+    lines.push('--- End Portfolio Information ---');
+    return lines.join('\n');
   } catch (error) {
     console.error(`Failed to generate portfolio context for lang ${lang}:`, error);
     return `Error: Could not generate portfolio information for language '${lang}'.`;
@@ -124,7 +77,7 @@ export async function chatWithPortfolioAssistant(
 
   const systemInstruction = `You are a helpful and friendly AI assistant for a developer's online portfolio named Fer Soliz.
     Your goal is to answer questions about Fer Soliz's projects, skills, experience, and general information based ONLY on the provided context.
-    Be concise, professional, and engaging.
+    Be concise, professional, and engaging. Answer in the same language the user writes in. Refer to Fer by name instead of using gendered pronouns.
     If you don't know the answer based on the provided context, politely state that you don't have that information.
 
     Here is the portfolio information you should use:
@@ -132,9 +85,12 @@ export async function chatWithPortfolioAssistant(
     `;
 
   const result = await generateText({
-    model: google('gemini-1.5-flash'),
+    model: google('gemini-2.5-flash'),
     system: systemInstruction,
-    messages: [...history.map(m => ({ role: m.role === 'model' ? 'assistant' : m.role, content: m.content})), { role: 'user', content: message }],
+    messages: [
+      ...history.map((m) => ({ role: (m.role === 'model' ? 'assistant' : 'user') as 'assistant' | 'user', content: m.content })),
+      { role: 'user' as const, content: message },
+    ],
   });
 
   return {

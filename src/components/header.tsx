@@ -5,24 +5,22 @@ import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
 import { useState, useEffect } from "react";
 import { usePathname } from 'next/navigation';
-import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "./theme-toggle";
 import { LanguageToggle } from "./language-toggle";
 import { useTranslation } from 'react-i18next';
-import { useScrollStore } from '@/store/scroll-store';
-import { FaRocket, FaBars } from 'react-icons/fa';
+import { FaBars } from 'react-icons/fa';
+import { Sparkles } from 'lucide-react';
 
 const navItems = [
-  { id: "skills", label: "header.skills" },
-  { id: "projects", label: "header.work" },
+  { id: "products", label: "header.products" },
+  { id: "how", label: "header.how" },
   { id: "contact", label: "header.contact" },
 ];
 
 export function Header() {
   const { t } = useTranslation();
   const pathname = usePathname();
-  const { isHeroImageVisible } = useScrollStore();
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuMenuOpen] = useState(false);
@@ -55,51 +53,40 @@ export function Header() {
     return pathname === '/' ? `#${id}` : `/#${id}`;
   };
 
-  // Modificar showNavImage para que siempre sea true en la página /chat
-  const showNavImage = (isScrolled && !isHeroImageVisible) || pathname === '/chat';
-
   return (
     <header className={cn(
       "fixed w-full z-50 transition-all duration-500 ease-out",
       isMounted ? "top-0" : "-top-20",
-      isScrolled ? "bg-background/80 backdrop-blur-sm shadow-md" : "bg-transparent"
+      isScrolled ? "bg-background/75 backdrop-blur-md border-b" : "bg-transparent"
     )}>
-      <div className="container mx-auto flex h-20 items-center justify-between px-4 md:px-6">
+      <div className="container mx-auto flex h-16 md:h-20 items-center justify-between px-4 md:px-6">
         <div className="flex items-center gap-4">
-          <AnimatePresence>
-            {showNavImage && (
-              <motion.div
-                layoutId="profile-picture"
-                initial={{ opacity: 0, scale: 0.5 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.5 }}
-                transition={{ duration: 0.3, ease: 'easeOut' }}
-              >
-                <Image
-                  src="/profile.png"
-                  alt="Fer Soliz"
-                  width={40}
-                  height={40}
-                  className="rounded-full object-cover border-2 border-primary/50"
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <Link href="/" className="text-2xl font-bold text-primary font-headline">
+          <Link href="/" className="flex items-center gap-3 text-xl font-bold font-headline tracking-tight">
+            <span className="relative">
+              <Image
+                src="/profile.png"
+                alt=""
+                width={36}
+                height={36}
+                priority
+                className="h-9 w-9 rounded-full object-cover ring-2 ring-background shadow-sm"
+              />
+              <span aria-hidden className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-background bg-live" />
+            </span>
             {t('header.name')}
           </Link>
         </div>
-        <nav className="hidden md:flex items-center gap-8 text-lg font-medium">
+        <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-foreground/80">
           {navItems.map(item => (
             <Link key={item.id} href={getLinkHref(item.id)} className="hover:text-primary transition-colors duration-300 relative after:content-[''] after:absolute after:left-0 after:-bottom-1 after:h-0.5 after:w-0 after:bg-primary after:transition-all after:duration-300 hover:after:w-full">
               {t(item.label)}
             </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
-          <Button asChild className="hidden sm:flex transition-transform duration-300 hover:scale-105">
+        <div className="flex items-center gap-2.5">
+          <Button asChild variant="outline" size="sm" className="hidden sm:flex">
             <Link href="/chat">
-              <FaRocket className="mr-2 h-4 w-4" />
+              <Sparkles className="mr-2 h-4 w-4" />
               {t('header.aiAssistant')}
             </Link>
           </Button>
@@ -121,7 +108,7 @@ export function Header() {
                 ))}
                 <Button asChild className="mt-4">
                   <Link href="/chat" onClick={closeMobileMenu}>
-                    <FaRocket className="mr-2 h-4 w-4" />
+                    <Sparkles className="mr-2 h-4 w-4" />
                     {t('header.aiAssistant')}
                   </Link>
                 </Button>
@@ -131,7 +118,7 @@ export function Header() {
         </div>
       </div>
       <div
-        className="absolute bottom-0 left-0 h-1 bg-fireBlue transition-all duration-100 ease-out"
+        className="absolute bottom-0 left-0 h-0.5 bg-live transition-all duration-100 ease-out"
         style={{ width: `${scrollProgress}%` }}
       />
     </header>

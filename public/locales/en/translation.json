@@ -1,253 +1,256 @@
 {
-  "hero": {
-    "badge": "Founder & Full-Stack (product + engineering)",
-    "name": "",
-    "description": "I turn ideas into AI-powered social impact products, prioritizing accessible design and measurable results.",
-    "secondaryDescription": "Specializing in rapid prototyping and MVPs for agile idea validation.",
-    "contact": "WhatsApp",
-    "download": "Download CV",
-    "tagline": "Building technology with social impact.",
-    "tag1": "Bajo Flores",
-    "tag2": "KDT"
-  },
   "header": {
     "name": "Fer Soliz",
-    "skills": "Skills",
-    "work": "Projects",
+    "products": "Products",
+    "how": "How I build",
     "contact": "Contact",
-    "aiAssistant": "AI Assistant"
+    "aiAssistant": "Ask my AI",
+    "switchToEnglish": "Switch to English",
+    "switchToSpanish": "Switch to Spanish",
+    "darkMode": "Dark mode"
   },
-  "about": {
-    "title": "About",
-    "description": "I build social-impact products connecting neighbors, local shops and couriers. I move between code, design and strategy to ship simple, useful, measurable solutions.",
-    "howIWorkTitle": "How I work",
-    "howIWorkDescription": "Discovery → Prototype → MVP → Production, usability & metrics first.\nFuturistic yet professional visuals (animations/parallax) with accessibility and reduced motion support.\nBilingüe ES/EN; content and structure SEO-ready.\n",
-    "idealClientsTitle": "Ideal clients/sectors",
-    "idealClientsList": [
-      "Social-impact startups/SMBs, last-mile logistics, local retail, community/economy projects.",
-      "Teams needing a fast MVP aimed at real-world adoption."
+  "hero": {
+    "eyebrow": "Founder · Buenos Aires, Argentina",
+    "titleStart": "I build",
+    "titleHighlight": "real",
+    "titleEnd": "products with AI.",
+    "description": "Not demos or mockups: shipped products you can open and use today. Delivery, restaurant software, education, a neighborhood app and a radio station.",
+    "secondary": "I own the whole path: product, design, code, launch and operations.",
+    "ctaProducts": "See the products",
+    "ctaContact": "Message me on WhatsApp",
+    "stats": [
+      {
+        "value": "5",
+        "label": "shipped products"
+      },
+      {
+        "value": "3",
+        "label": "platforms: web, Android and Windows"
+      },
+      {
+        "value": "2,800+",
+        "label": "automated tests"
+      }
     ],
-    "servicesTitle": "Types of projects/services",
-    "servicesList": [
-      "Mobile apps (Flutter) and web apps (React/Next.js).",
-      "Systems with maps, last-mile logistics, notifications and auth.",
-      "Product and UX/UI end-to-end, local GTM, i18n/SEO.",
-      "MVPs of DAO/tokenomics applied to real economy."
-    ]
+    "showcaseHint": "Tap a product to preview it",
+    "showcaseOpen": "See details"
   },
-  "skills": {
-    "title": "Skills",
-    "description": "Specialized in building innovative and efficient solutions with social impact.",
-    "categories": {
-      "frontend_mobile": {
-        "title": "Frontend & Mobile",
-        "items": [
-          { "name": "HTML", "level": 90 },
-          { "name": "CSS", "level": 90 },
-          { "name": "JavaScript", "level": 90 },
-          { "name": "Flutter/Dart", "level": 90 },
-          { "name": "React/Next.js", "level": 80 },
-          { "name": "Angular", "level": 75 },
-          { "name": "Tailwind", "level": 85 },
-          { "name": "Motion/Framer", "level": 82 }
+  "products": {
+    "eyebrow": "Products",
+    "title": "What I built, and it's live",
+    "description": "Real products, not mockups: open them and try them yourself.",
+    "problemLabel": "The problem",
+    "builtLabel": "What I built",
+    "visit": "Open the site",
+    "playStore": "Google Play",
+    "platforms": {
+      "web": "Web",
+      "android": "Android",
+      "windows": "Windows"
+    },
+    "items": {
+      "fly": {
+        "category": "Logistics · Software for merchants",
+        "status": "Launching",
+        "tagline": "Motorbike delivery for Buenos Aires merchants, with no per-order commission.",
+        "problem": "Delivery apps take a cut of every sale. Merchants need riders and their own online store without giving away their margin.",
+        "built": [
+          "An online store for each merchant, on its own subdomain or custom domain.",
+          "A live dashboard for merchants and an Android app for riders.",
+          "Order tracking by link and phone notifications.",
+          "AI catalog: upload a photo or PDF of the menu and the products get loaded."
+        ],
+        "metric": "2,600+ automated tests"
+      },
+      "getbackplate": {
+        "category": "B2B SaaS · Restaurants",
+        "status": "In production · paying customers",
+        "tagline": "A native connector between QuickBooks Online and Restaurant365, plus a platform to run restaurants.",
+        "problem": "Vendors and restaurants manually re-enter into Restaurant365 documents that already exist in QuickBooks: export, email, retype.",
+        "built": [
+          "Automatic delivery of QuickBooks Online documents into Restaurant365.",
+          "Subscriptions and billing with Stripe, with per-module plans.",
+          "Employees, checklists, announcements and documents by location and role.",
+          "Two-step verification and role-based permissions."
+        ],
+        "metric": "200+ automated tests"
+      },
+      "vibe": {
+        "category": "Education · Desktop app",
+        "status": "Launched",
+        "tagline": "Learn to build websites and apps with AI: courses, live mentoring and a Windows app.",
+        "problem": "Lots of people want to build with AI but get stuck on the technical side: installing tools, the terminal, going live.",
+        "built": [
+          "A Windows app with built-in editor, terminal and Git, plus automatic updates.",
+          "Each student connects their own AI: the app doesn't resell credits.",
+          "A web platform with courses, paid plans and Google sign-in.",
+          "An admin panel for students, content and access."
+        ],
+        "metric": "Web + Windows"
+      },
+      "bajoflores": {
+        "category": "Community · Neighborhood app",
+        "status": "On Google Play",
+        "tagline": "The whole neighborhood in one app: verified neighbors, local shops, rides and live radio.",
+        "problem": "In the neighborhood, information spreads unchecked and outside services don't arrive, or arrive overpriced.",
+        "built": [
+          "A published Android app with a neighbor mode and a driver mode.",
+          "A neighborhood wall for verified neighbors only, with moderation.",
+          "Local shops with cart and orders; rides, motorbikes and deliveries with local drivers.",
+          "An admin panel to verify neighbors, moderate, and manage shops and drivers."
+        ],
+        "metric": "Android + web"
+      },
+      "fm": {
+        "category": "Media · Community radio",
+        "status": "On air",
+        "tagline": "The neighborhood radio, live on the web and inside the Bajo Flores app.",
+        "problem": "The radio needed to reach beyond the FM dial.",
+        "built": [
+          "A website with live streaming and the program schedule.",
+          "The radio built into the Bajo Flores website and app, showing what's on now."
+        ],
+        "metric": "Part of the Bajo Flores ecosystem"
+      }
+    }
+  },
+  "how": {
+    "eyebrow": "How I build",
+    "title": "With AI, the language is a detail",
+    "description": "What matters is knowing what to build, making it work in production and keeping it running. This is what I've already solved, with the product where you can see it.",
+    "capabilitiesTitle": "Problems I've already solved",
+    "capabilities": [
+      {
+        "title": "AI inside the product",
+        "text": "Features that save real work, not decorative chatbots.",
+        "proof": [
+          "Fly Delivery",
+          "Vibe Studio"
         ]
       },
-      "backend_cloud": {
-        "title": "Backend & Cloud",
-        "items": [
-          { "name": "Firebase", "level": 88 },
-          { "name": "Python", "level": 80 },
-          { "name": "Payments/Stripe", "level": 78 },
-          { "name": "Auth/JWT", "level": 85 }
+      {
+        "title": "Payments and subscriptions",
+        "text": "Plans, billing and access that depends on what was paid.",
+        "proof": [
+          "GetBackplate",
+          "Vibe Studio"
         ]
       },
-      "product_ux": {
-        "title": "Product & UX",
-        "items": [
-          { "name": "Design Systems", "level": 85 },
-          { "name": "UX/UI", "level": 82 },
-          { "name": "Rapid prototyping", "level": 90 },
-          { "name": "i18n", "level": 95 },
-          { "name": "SEO", "level": 88 },
-          { "name": "A/B testing", "level": 80 },
-          { "name": "Analytics", "level": 85 }
+      {
+        "title": "Shipped mobile apps",
+        "text": "Android with Flutter, in the hands of real users.",
+        "proof": [
+          "Bajo Flores",
+          "Fly Delivery"
         ]
       },
-      "geo_realtime": {
-        "title": "Geo & Realtime",
-        "items": [
-          { "name": "Maps/GPS", "level": 84 },
-          { "name": "Geofencing", "level": 80 },
-          { "name": "Push notifications", "level": 90 }
+      {
+        "title": "Real-time tracking",
+        "text": "Orders, rides and dashboards that update on their own.",
+        "proof": [
+          "Fly Delivery",
+          "Bajo Flores"
         ]
       },
-      "devops": {
-        "title": "DevOps",
-        "items": [
-          { "name": "CI/CD", "level": 80 },
-          { "name": "Vercel", "level": 90 },
-          { "name": "GitHub Actions", "level": 85 },
-          { "name": "PWA", "level": 88 }
+      {
+        "title": "Integrations with other systems",
+        "text": "Connecting software that wasn't made to talk to each other.",
+        "proof": [
+          "GetBackplate"
+        ]
+      },
+      {
+        "title": "Many customers, one platform",
+        "text": "Each business with its own store, domain and separate data.",
+        "proof": [
+          "Fly Delivery",
+          "GetBackplate"
+        ]
+      },
+      {
+        "title": "Accounts, roles and security",
+        "text": "Google sign-in, two-step verification and role-based permissions.",
+        "proof": [
+          "GetBackplate",
+          "Vibe Studio",
+          "Bajo Flores"
+        ]
+      },
+      {
+        "title": "Desktop app",
+        "text": "A Windows installer with automatic updates.",
+        "proof": [
+          "Vibe Studio"
         ]
       }
-    },
-    "web3": {
-      "title": "Web3",
-      "items": [
-        { "name": "Web3 (applied exploration)", "level": 70 },
-        { "name": "DAO / Tokenomics", "level": 72 }
-      ]
-    },
-    "softSkills": {
-      "title": "Soft Skills",
-      "items": [
-        { "key": "problemSolving", "name": "Problem Solving" },
-        { "key": "communication", "name": "Communication" },
-        { "key": "teamwork", "name": "Teamwork" },
-        { "key": "adaptability", "name": "Adaptability" },
-        { "key": "leadership", "name": "Leadership" },
-        { "key": "criticalThinking", "name": "Critical Thinking" },
-        { "key": "creativity", "name": "Creativity" },
-        { "key": "timeManagement", "name": "Time Management" },
-        { "key": "empathy", "name": "Empathy" },
-        { "key": "proactivity", "name": "Proactivity" }
-      ]
-    }
-  },
-  "projects": {
-    "title": "Highlight projects",
-    "description": "Discover my work in social impact solutions.",
-    "caseStudy": "View Details",
-    "figmaFile": "Code/Demo",
-    "timelineTitle": "Project Timeline",
-    "project1": {
-      "title": "Bajo Flores",
-      "what": "Local social-impact platform: ride hailing, delivery, neighborhood news.",
-      "problem": "Logistics/services don’t properly reach underserved areas.",
-      "solution": "App connecting neighbors, local shops and couriers with Maps/GPS and push.",
-      "role": "Product + full-stack (Flutter + Firebase + Maps + Push).",
-      "gtm": "Local GTM: radio, flyers, real testers.",
-      "status": "In Production",
-      "technologies": ["Flutter", "Firebase", "Google Maps Platform", "FCM"],
-      "timeline_events": [
-        { "name": "Concept & Discovery", "percentage": 100 },
-        { "name": "MVP Development", "percentage": 100 },
-        { "name": "User Testing & Iteration", "percentage": 90 },
-        { "name": "Deployment & Monitoring", "percentage": 80 }
-      ],
-      "demoUrl": "https://bajoflores.vercel.app"
-    },
-    "project2": {
-      "title": "KDT",
-      "what": "DAO platform with tokenomics to align incentives among couriers and clients.",
-      "role": "Governance design + dual app + metrics; L2 exploration for tokens/payments.",
-      "goal": "Real governance and sustainable ecosystem.",
-      "status": "Beta",
-      "technologies": ["Next.js", "Solidity", "Ethers.js", "Firebase"],
-      "timeline_events": [
-        { "name": "Research & Whitepaper", "percentage": 100 },
-        { "name": "Smart Contract Development", "percentage": 70 },
-        { "name": "Frontend Integration", "percentage": 60 },
-        { "name": "Beta Launch", "percentage": 30 }
-      ],
-      "demoUrl": "https://kdts.vercel.app"
-    },
-    "project3": {
-      "title": "SudOne",
-      "what": "Sports and digital collectibles platform: leagues, rankings, and card marketplace.",
-      "problem": "Amateur leagues and players lack a unified digital space to organize competitions, track performance, and gamify the experience.",
-      "solution": "Web application with tournament management, dynamic player rankings ('SudPoints'), user profiles, and a marketplace for digital collectible cards.",
-      "role": "Product + full-stack (Next.js + React + Tailwind + Firebase).",
-      "goal": "To unify sports tournaments and digital collectibles into a scalable and gamified ecosystem.",
-      "status": "In Production",
-      "technologies": ["Next.js", "React", "Tailwind", "Firebase"],
-      "timeline_events": [
-        { "name": "Concept & Discovery", "percentage": 100 },
-        { "name": "MVP Development", "percentage": 100 },
-        { "name": "User Testing & Iteration", "percentage": 70 },
-        { "name": "Deployment & Monitoring", "percentage": 60 }
-      ],
-      "demoUrl": "https://sudone.vercel.app"
-    },
-    "project4": {
-      "title": "FM 88.1",
-      "what": "Radio station website.",
-      "problem": "The radio station needs a modern and accessible web presence.",
-      "solution": "A web app with live streaming, show schedules, and news.",
-      "role": "Product + full-stack (Next.js + React + Tailwind + Firebase).",
-      "goal": "To create a user-friendly and engaging online experience for the radio's listeners.",
-      "status": "In Production",
-      "technologies": ["Next.js", "React", "Tailwind", "Firebase"],
-      "timeline_events": [
-        { "name": "Concept & Discovery", "percentage": 100 },
-        { "name": "MVP Development", "percentage": 100 },
-        { "name": "User Testing & Iteration", "percentage": 100 },
-        { "name": "Deployment & Monitoring", "percentage": 100 }
-      ],
-      "demoUrl": "https://www.fmbajoflores.com.ar"
-    }
-  },
-  "common": {
-    "problem": "Problem",
-    "solution": "Solution",
-    "role": "Role",
-    "gtm": "Go-to-market",
-    "goal": "Goal"
+    ],
+    "processTitle": "The process",
+    "process": [
+      {
+        "title": "Understand",
+        "text": "I talk to whoever has the problem before writing a line."
+      },
+      {
+        "title": "Prototype in days",
+        "text": "Something usable, fast, to validate with real people."
+      },
+      {
+        "title": "Build with AI",
+        "text": "I work with AI agents as a team: I decide what and why, they speed up the how. Everything goes through automated tests."
+      },
+      {
+        "title": "Launch and operate",
+        "text": "Payments, notifications and support. The product stays alive after launch."
+      }
+    ],
+    "toolsTitle": "Skills and tools",
+    "toolsDescription": "Grouped by area. Each one shows how many of my products use it: no made-up percentages, just what's shipped.",
+    "skillsIn_one": "In {{count}} product",
+    "skillsIn_other": "In {{count}} products",
+    "skillsInAll": "In all 5 products"
   },
   "contact": {
-    "title": "Get in Touch",
-    "description": "I'm always open to discussing new projects, creative ideas or opportunities to be part of your visions.",
+    "eyebrow": "Contact",
+    "title": "Got a product to build?",
+    "description": "If you have an idea, a business that needs its own software or a product that needs to get shipped, let's talk.",
+    "aboutName": "Fer Soliz",
+    "aboutRole": "Founder and AI product builder",
+    "aboutText": "I started building for my own neighborhood and now I make products for merchants, restaurants and students. I move between product, design and code so things actually get used.",
+    "whatsapp": "WhatsApp",
     "emailTitle": "Email",
-    "phoneTitle": "Phone",
-    "locationTitle": "Location",
     "email": "fernandomsoliz@gmail.com",
     "phone": "+54 9 11 6039-0824",
     "location": "Buenos Aires, Argentina",
     "formTitle": "Send me a message",
-    "formDescription": "I'll get back to you as soon as possible.",
-    "namePlaceholder": "Your Name",
-    "emailPlaceholder": "Your Email",
-    "messagePlaceholder": "Your Message",
-    "sendMessage": "Send Message",
+    "formDescription": "I'll get back to you soon.",
+    "namePlaceholder": "Your name",
+    "emailPlaceholder": "Your email",
+    "messagePlaceholder": "Tell me what you want to build",
+    "sendMessage": "Send message",
     "sendingMessage": "Sending..."
+  },
+  "footer": {
+    "built": "I built this site with AI too."
   },
   "toast": {
     "languageChanged": {
-      "title": "Language Changed",
-      "description": "Language updated to {{lang}}."
+      "title": "Language changed",
+      "description": "The language was updated to {{lang}}."
     },
     "contactSuccess": {
-      "title": "Message Sent",
-      "description": "Thanks for reaching out. I'll get back to you shortly."
+      "title": "Message sent",
+      "description": "Thanks for reaching out. I'll get back to you soon."
     },
     "contactError": {
-      "title": "Sending Error",
-      "description": "There was a problem sending your message. Please try again."
+      "title": "Couldn't send",
+      "description": "There was a problem sending your message. Try again or message me on WhatsApp."
     }
   },
-  "summarizePage": {
-    "backButton": "Back to Portfolio",
-    "title": "AI Portfolio Summary Generator",
-    "description": "Generate a professional-sounding summary for your portfolio projects using AI."
-  },
-  "summaryForm": {
-    "title": "Project Details",
-    "description": "Enter your project's name and some keywords that describe it.",
-    "projectNameLabel": "Project Name",
-    "projectNamePlaceholder": "e.g., E-commerce App",
-    "keywordsLabel": "Keywords",
-    "keywordsPlaceholder": "e.g., React, Stripe, real-time, dashboard",
-    "generateButton": "Generate Summary",
-    "generatingButton": "Generating...",
-    "generatedSummaryTitle": "Generated Summary",
-    "loadingMessage": "Generating your professional summary...",
-    "error": "Failed to generate summary. Please try again."
-  },
   "chat": {
-    "initialGreeting": "Hello! I'm Fer Soliz's AI assistant. How can I help you with their portfolio?",
+    "initialGreeting": "Hi! I'm Fer Soliz's AI assistant. Ask me about Fer's products or how Fer works.",
     "inputPlaceholder": "Type your message...",
     "sendButton": "Send",
     "errorMessage": "There was an error processing your request. Please try again.",
-    "description": "Ask me anything about my projects, skills, or experience."
+    "description": "Ask me anything about Fer's products and how they were built."
   }
 }

@@ -9,7 +9,12 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        headline: ['var(--font-display)', 'var(--font-sans)', 'sans-serif'],
+      },
       colors: {
+        live: 'hsl(var(--live))',
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: {

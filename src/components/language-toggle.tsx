@@ -1,48 +1,38 @@
 'use client';
-
-import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { useToast } from '@/hooks/use-toast'; // Import the toast hook
-import { motion, AnimatePresence } from 'framer-motion'; // Import motion and AnimatePresence
+
+/*
+ * Interruptor de idioma (mismo diseño que Vibe Studio): la Tierra con océano
+ * azul y continentes verdes que giran despacio; al lado, el código del idioma
+ * activo. Sin banderas, porque un idioma no es de un solo país.
+ */
+// Continentes estilizados de una vuelta (24 de ancho); se dibujan dos veces
+// seguidas para que el giro sea continuo.
+const LAND: [number, number, number, number][] = [[6, 8, 4, 3], [8, 13, 2.5, 4], [16, 6, 3.5, 2], [18, 12, 3, 4.5], [21, 19, 2, 1.5], [12, 20, 2.5, 1.2]];
 
 export function LanguageToggle() {
-  const { i18n } = useTranslation();
-  const { toast } = useToast();
-
-  const toggleLanguage = () => {
-    const currentLang = i18n.language;
-    const newLang = currentLang === 'en' ? 'es' : 'en';
-
-    // Update the client-side i18n instance immediately.
-    i18n.changeLanguage(newLang);
-
-    // Show a toast notification about the language change
-    toast({
-      variant: "languageChange", // Use the new variant
-      title: i18n.t('toast.languageChanged.title'),
-      description: i18n.t('toast.languageChanged.description', { lang: newLang.toUpperCase() }),
-      duration: 3000,
-    });
-  };
+  const { i18n, t } = useTranslation();
+  // El idioma viene del servidor, así que es el mismo en el primer pintado.
+  const isEn = !!i18n.language?.startsWith('en');
+  const label = isEn ? t('header.switchToSpanish') : t('header.switchToEnglish');
 
   return (
-    <Button variant="outline" size="icon" onClick={toggleLanguage}>
-      <AnimatePresence initial={false} mode="wait">
-        <motion.div
-          key={i18n.language === 'en' ? 'en_text' : 'es_text'}
-          initial={{ y: -20, opacity: 0, rotate: -90 }}
-          animate={{ y: 0, opacity: 1, rotate: 0 }}
-          exit={{ y: 20, opacity: 0, rotate: 90 }}
-          transition={{ duration: 0.3, ease: 'easeInOut' }}
-          className="h-full w-full flex items-center justify-center"
-        >
-          <span className="font-bold text-sm">
-            {i18n.language === 'en' ? 'ES' : 'EN'}
-          </span>
-        </motion.div>
-      </AnimatePresence>
-      <span className="sr-only">Toggle language</span>
-    </Button>
+    <button
+      type="button"
+      className={`pref-switch pref-switch--language is-${isEn ? 'en' : 'es'}`}
+      onClick={() => i18n.changeLanguage(isEn ? 'es' : 'en')}
+      title={label}
+      aria-label={label}
+    >
+      <span className="pref-switch__code is-en" aria-hidden="true">EN</span>
+      <span className="pref-switch__code is-es" aria-hidden="true">ES</span>
+      <span className="pref-switch__knob" aria-hidden="true">
+        <svg className="pref-planet" viewBox="0 0 48 24" focusable="false">
+          {[0, 24].map((x) => LAND.map(([cx, cy, rx, ry]) => (
+            <ellipse key={`${x}-${cx}-${cy}`} cx={cx + x} cy={cy} rx={rx} ry={ry} />
+          )))}
+        </svg>
+      </span>
+    </button>
   );
 }
