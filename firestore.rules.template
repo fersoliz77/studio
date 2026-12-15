@@ -1,0 +1,112 @@
+rules_version = '2';
+
+// Portal de clientes de fersoliz.vercel.app
+//
+// - Admin: los correos verificados de ADMIN_EMAILS (en .env.local, que no se sube al repo).
+//   scripts/build-rules.mjs genera firestore.rules desde esta plantilla antes de desplegar.
+// - Cliente: un correo verificado que figura en clients/{id}.emails. Ve solo lo de ese cliente
+//   y solo lo marcado con visibility == 'client'.
+// - Cualquiera puede crear un lead (formulario "Cotiza tu plataforma"), con campos validados.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function adminEmails() {
+      return __ADMIN_EMAILS__;
+    }
+
+    function signedIn() { return request.auth != null; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function verified() {
+      return signedIn() && request.auth.token.email != null && request.auth.token.email_verified == true;
+    }
+    function isAdmin() {
+      return verified() && myEmail() in adminEmails();
+    }
+    function clientDoc(clientId) {
+      return get(/databases/$(database)/documents/clients/$(clientId)).data;
+    }
+    function isMember(clientId) {
+      return verified() && myEmail() in clientDoc(clientId).emails;
+    }
+    function sharedWithMe(data) {
+      return data.visibility == 'client' && isMember(data.clientId);
+    }
+
+    // La interfaz lee este documento para saber si quien entró es admin.
+    match /adminProbe/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /clients/{clientId} {
+      allow read: if isAdmin() || (verified() && myEmail() in resource.data.emails);
+      allow write: if isAdmin();
+    }
+
+    match /projects/{projectId} {
+      allow read: if isAdmin() || sharedWithMe(resource.data);
+      allow write: if isAdmin();
+    }
+
+    match /items/{itemId} {
+      allow read: if isAdmin() || sharedWithMe(resource.data);
+      allow create, delete: if isAdmin();
+      // El cliente solo puede aceptar o rechazar un presupuesto enviado.
+      allow update: if isAdmin() || (
+        sharedWithMe(resource.data)
+        && resource.data.kind == 'quote'
+        && resource.data.status == 'sent'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'decidedBy', 'decidedAt', 'decisionNote'])
+        && request.resource.data.status in ['accepted', 'rejected']
+        && request.resource.data.decidedBy == myEmail()
+        && request.resource.data.decidedAt == request.time
+        && (!('decisionNote' in request.resource.data)
+            || (request.resource.data.decisionNote is string
+                && request.resource.data.decisionNote.size() <= 2000))
+      );
+    }
+
+    // Respuestas de un cuestionario: un documento por cuestionario, compartido por el equipo del cliente.
+    match /answers/{itemId} {
+      function item() { return get(/databases/$(database)/documents/items/$(itemId)).data; }
+      function validAnswers() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['clientId', 'answers', 'comments', 'updatedBy', 'updatedAt', 'submittedAt', 'submittedBy'])
+          && d.clientId == item().clientId
+          && d.answers is map && d.comments is map
+          && d.updatedBy == myEmail()
+          && d.updatedAt == request.time
+          && (!('submittedAt' in d) || d.submittedAt is timestamp)
+          && (!('submittedBy' in d) || d.submittedBy is string);
+      }
+      allow read: if isAdmin() || sharedWithMe(item());
+      allow create, update: if isAdmin()
+        || (item().kind == 'questionnaire' && sharedWithMe(item()) && validAnswers());
+      allow delete: if isAdmin();
+    }
+
+    match /leads/{leadId} {
+      function validLead() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['name', 'email', 'company', 'answers', 'details', 'lang', 'createdAt', 'status'])
+          && d.keys().hasAll(['name', 'email', 'answers', 'createdAt', 'status'])
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 120
+          && d.email is string && d.email.size() <= 200
+          && d.email.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')
+          && (!('company' in d) || (d.company is string && d.company.size() <= 160))
+          && (!('details' in d) || (d.details is string && d.details.size() <= 4000))
+          && (!('lang' in d) || d.lang in ['es', 'en'])
+          && d.answers is map && d.answers.size() <= 20
+          && d.createdAt == request.time
+          && d.status == 'new';
+      }
+      allow create: if validLead();
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

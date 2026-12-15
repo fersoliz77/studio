@@ -7,7 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-portal \"node --test tests/firestore.rules.test.mjs\"",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-portal",
+    "deploy:rules": "node scripts/build-rules.mjs && firebase deploy --only firestore:rules",
+    "rules:build": "node scripts/build-rules.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^2.0.14",
@@ -39,6 +43,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
     "embla-carousel-react": "^8.6.0",
+    "firebase": "^12.19.0",
     "framer-motion": "^12.23.12",
     "i18next": "^25.4.2",
     "i18next-browser-languagedetector": "^8.2.0",
@@ -60,6 +65,7 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@next/bundle-analyzer": "15.6.0-canary.58",
     "@types/node": "^20",
     "@types/react": "^18",

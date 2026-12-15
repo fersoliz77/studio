@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import Image from 'next/image';
 import { FaEnvelope, FaPaperPlane, FaWhatsapp } from 'react-icons/fa';
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 import { RevealWords } from "./fx";
 
 export function Contact() {

@@ -37,7 +37,7 @@ export default async function RootLayout({
   const { i18n } = await getServerTranslation(lang, defaultNS);
 
   return (
-    <html lang={lang} className="!scroll-smooth" suppressHydrationWarning>
+    <html lang={lang} className="!scroll-smooth" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className={`${inter.variable} ${display.variable} font-sans antialiased`}>
         <ThemeProvider
           attribute="class"

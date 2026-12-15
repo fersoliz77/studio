@@ -82,6 +82,9 @@ export function Header() {
               {t(item.label)}
             </Link>
           ))}
+          <Link href="/cotiza" className="rounded-full bg-live/10 px-3 py-1 font-semibold text-live transition-colors hover:bg-live/15">
+            {t('header.quote')}
+          </Link>
         </nav>
         <div className="flex items-center gap-2.5">
           <Button asChild variant="outline" size="sm" className="hidden sm:flex">
@@ -106,6 +109,9 @@ export function Header() {
                     {t(item.label)}
                   </Link>
                 ))}
+                <Link href="/cotiza" className="text-2xl font-medium text-live" onClick={closeMobileMenu}>
+                  {t('header.quote')}
+                </Link>
                 <Button asChild className="mt-4">
                   <Link href="/chat" onClick={closeMobileMenu}>
                     <Sparkles className="mr-2 h-4 w-4" />

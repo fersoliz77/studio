@@ -43,3 +43,8 @@ next-env.d.ts
 # firebase
 firebase-debug.log
 firestore-debug.log
+# reglas generadas con los correos de admin
+firestore.rules
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

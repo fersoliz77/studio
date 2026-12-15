@@ -7,7 +7,8 @@
     "aiAssistant": "Ask my AI",
     "switchToEnglish": "Switch to English",
     "switchToSpanish": "Switch to Spanish",
-    "darkMode": "Dark mode"
+    "darkMode": "Dark mode",
+    "quote": "Get a quote"
   },
   "hero": {
     "eyebrow": "Founder · Buenos Aires, Argentina",
@@ -230,7 +231,8 @@
     "sendingMessage": "Sending..."
   },
   "footer": {
-    "built": "I built this site with AI too."
+    "built": "I built this site with AI too.",
+    "clientAccess": "Client portal"
   },
   "toast": {
     "languageChanged": {
@@ -256,5 +258,17 @@
     "sendButton": "Send",
     "errorMessage": "There was an error processing your request. Please try again.",
     "description": "Ask me anything about Fer's products and how they were built."
+  },
+  "cta": {
+    "eyebrow": "Get a quote",
+    "title": "Got an idea? I will tell you what it costs and how long it takes.",
+    "description": "Answer six questions in two minutes and within one business day I will send you a concrete path: what to build first, timeline and budget by milestone.",
+    "points": [
+      "No commitment",
+      "Reply within one business day",
+      "Milestone-based budget"
+    ],
+    "button": "Start your quote",
+    "portal": "Already working together? Open your portal"
   }
 }

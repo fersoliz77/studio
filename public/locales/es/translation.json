@@ -7,7 +7,8 @@
     "aiAssistant": "Pregúntale a mi IA",
     "switchToEnglish": "Cambiar a inglés",
     "switchToSpanish": "Cambiar a español",
-    "darkMode": "Modo oscuro"
+    "darkMode": "Modo oscuro",
+    "quote": "Cotizar"
   },
   "hero": {
     "eyebrow": "Founder · Buenos Aires, Argentina",
@@ -230,7 +231,8 @@
     "sendingMessage": "Enviando..."
   },
   "footer": {
-    "built": "Este sitio también lo construí con IA."
+    "built": "Este sitio también lo construí con IA.",
+    "clientAccess": "Portal de clientes"
   },
   "toast": {
     "languageChanged": {
@@ -256,5 +258,17 @@
     "sendButton": "Enviar",
     "errorMessage": "Hubo un error al procesar tu consulta. Inténtalo de nuevo.",
     "description": "Pregúntame lo que quieras sobre los productos de Fer y cómo los construye."
+  },
+  "cta": {
+    "eyebrow": "Cotiza tu plataforma",
+    "title": "¿Tienes una idea? Te digo cuánto cuesta y cuánto tarda.",
+    "description": "Respondes seis preguntas en dos minutos y en 24 horas hábiles te mando un camino concreto: qué construir primero, plazos y presupuesto por etapas.",
+    "points": [
+      "Sin compromiso",
+      "Respuesta en 24 h hábiles",
+      "Presupuesto por hitos"
+    ],
+    "button": "Empezar la cotización",
+    "portal": "¿Ya trabajamos juntos? Entra a tu portal"
   }
 }
