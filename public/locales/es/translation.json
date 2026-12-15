@@ -244,6 +244,10 @@
     "contactError": {
       "title": "No se pudo enviar",
       "description": "Hubo un problema al enviar tu mensaje. Inténtalo de nuevo o escríbeme por WhatsApp."
+    },
+    "contactWait": {
+      "title": "Espera un momento",
+      "description": "Ya recibí tu mensaje. Si quieres agregar algo, escríbeme en un minuto o por WhatsApp."
     }
   },
   "chat": {

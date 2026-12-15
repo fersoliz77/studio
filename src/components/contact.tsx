@@ -16,22 +16,48 @@ export function Contact() {
   const { toast } = useToast();
   const form = useRef<HTMLFormElement>(null);
   const [isSending, setIsSending] = useState(false);
+  // Anti-spam sin captcha: un campo trampa que una persona no ve, un tiempo mínimo
+  // desde que se abre la página y un envío por minuto desde el mismo navegador.
+  const openedAt = useRef(Date.now());
 
   const sendEmail = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setIsSending(true);
+    if (!form.current) return;
+    const data = new FormData(form.current);
+    const looksLikeBot = !!data.get('website') || Date.now() - openedAt.current < 3000;
+    const lastSent = Number(localStorage.getItem('contact:lastSent') || 0);
 
-    if (form.current) {
-      emailjs.sendForm('service_gmp5tx2', 'template_gjpugf9', form.current, 'UN9L4rz3vc2mZfQaX')
-        .then((result) => {
-            console.log(result.text);
+    if (looksLikeBot) {
+      // A un bot se le responde como si hubiera salido bien, para que no reintente.
+      toast({ title: t('toast.contactSuccess.title'), description: t('toast.contactSuccess.description') });
+      form.current.reset();
+      return;
+    }
+    if (Date.now() - lastSent < 60_000) {
+      toast({ title: t('toast.contactWait.title'), description: t('toast.contactWait.description') });
+      return;
+    }
+
+    setIsSending(true);
+    emailjs.send(
+      'service_gmp5tx2',
+      'template_gjpugf9',
+      {
+        from_name: String(data.get('from_name') ?? ''),
+        from_email: String(data.get('from_email') ?? ''),
+        message: String(data.get('message') ?? ''),
+      },
+      { publicKey: 'UN9L4rz3vc2mZfQaX' },
+    )
+        .then(() => {
+            localStorage.setItem('contact:lastSent', String(Date.now()));
             toast({
               title: t('toast.contactSuccess.title'),
               description: t('toast.contactSuccess.description'),
             });
             if (form.current) form.current.reset();
         }, (error) => {
-            console.log(error.text);
+            console.error('contact form', error?.text ?? error);
             toast({
               title: t('toast.contactError.title'),
               description: t('toast.contactError.description'),
@@ -40,7 +66,6 @@ export function Contact() {
         }).finally(() => {
           setIsSending(false);
         });
-    }
   };
 
   const containerVariants = {
@@ -112,6 +137,10 @@ export function Contact() {
               </CardHeader>
               <CardContent>
                 <form ref={form} onSubmit={sendEmail} className="space-y-4">
+                  {/* Campo trampa: oculto para personas, los bots lo completan */}
+                  <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                    <label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label>
+                  </div>
                   <Input name="from_name" aria-label={t('contact.namePlaceholder')} placeholder={t('contact.namePlaceholder')} required />
                   <Input type="email" name="from_email" aria-label={t('contact.emailPlaceholder')} placeholder={t('contact.emailPlaceholder')} required />
                   <Textarea name="message" aria-label={t('contact.messagePlaceholder')} placeholder={t('contact.messagePlaceholder')} rows={6} required />

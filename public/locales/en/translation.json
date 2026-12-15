@@ -244,6 +244,10 @@
     "contactError": {
       "title": "Couldn't send",
       "description": "There was a problem sending your message. Try again or message me on WhatsApp."
+    },
+    "contactWait": {
+      "title": "One moment",
+      "description": "I already got your message. To add something, write again in a minute or message me on WhatsApp."
     }
   },
   "chat": {

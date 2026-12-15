@@ -6,7 +6,6 @@ import { getI18nClient } from '@/i18n/client';
 // defaultNS is not needed here anymore as resources are passed directly to getI18nClient
 // import { defaultNS } from '@/i18n/config'; 
 
-import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/toaster';
 import { Pointer } from '@/components/pointer';
 
@@ -35,16 +34,9 @@ export function I18nProviderClient({ children, lang, resources }: I18nProviderCl
 
   return (
     <I18nextProvider i18n={i18nRef.current}>
-      <ThemeProvider
-        attribute="class"
-        defaultTheme="system"
-        enableSystem
-        disableTransitionOnChange
-      >
-        {children}
-        <Toaster />
-        <Pointer />
-      </ThemeProvider>
+      {children}
+      <Toaster />
+      <Pointer />
     </I18nextProvider>
   );
 }

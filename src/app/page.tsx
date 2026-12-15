@@ -5,10 +5,11 @@ import { Hero } from "@/components/hero";
 import dynamic from 'next/dynamic';
 import { useTranslation } from "react-i18next";
 
-// Debajo del primer pantallazo: se cargan aparte
-const Products = dynamic(() => import("@/components/products").then(mod => mod.Products), { ssr: false });
-const HowIBuild = dynamic(() => import("@/components/how-i-build").then(mod => mod.HowIBuild), { ssr: false });
-const Contact = dynamic(() => import("@/components/contact").then(mod => mod.Contact), { ssr: false });
+// Debajo del primer pantallazo: su JavaScript se carga aparte, pero el HTML sale del servidor
+// para que buscadores y vistas previas vean todo el contenido.
+const Products = dynamic(() => import("@/components/products").then(mod => mod.Products));
+const HowIBuild = dynamic(() => import("@/components/how-i-build").then(mod => mod.HowIBuild));
+const Contact = dynamic(() => import("@/components/contact").then(mod => mod.Contact));
 
 export default function Home() {
   const { t } = useTranslation();

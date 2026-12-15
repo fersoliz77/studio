@@ -2,12 +2,16 @@ import type { Metadata } from 'next';
 import { inter, display } from './fonts';
 import './globals.css';
 import { I18nProviderClient } from '@/components/i18n-provider-client';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { ThemeProvider } from '@/components/theme-provider';
-import { useTranslation } from '@/i18n'; // Import the server-side useTranslation
-import { defaultNS } from '@/i18n/config'; // Import defaultNS
+import { getServerTranslation, resolveLang } from '@/i18n';
+import { defaultNS } from '@/i18n/config';
+
+const SITE_URL = 'https://fersoliz.vercel.app';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  alternates: { canonical: '/' },
   title: 'Fer Soliz · Construyo productos reales con IA',
   description:
     'Fly Delivery, GetBackplate, Vibe Studio, Bajo Flores y FM Bajo Flores 88.1: productos publicados y en uso, construidos con IA de punta a punta.',
@@ -16,7 +20,10 @@ export const metadata: Metadata = {
     title: 'Fer Soliz · Construyo productos reales con IA',
     description: 'Cinco productos publicados: delivery, software para restaurantes, educación, una app de barrio y una radio.',
     type: 'website',
+    url: SITE_URL,
+    siteName: 'Fer Soliz',
   },
+  twitter: { card: 'summary_large_image' },
 };
 
 export default async function RootLayout({
@@ -24,9 +31,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const headersList = headers();
-  const lang = (await headersList).get('accept-language')?.split(',')[0] || 'en';
-  const { i18n } = await useTranslation(lang, defaultNS);
+  const [headersList, cookieStore] = await Promise.all([headers(), cookies()]);
+  // El idioma sale de la cookie del interruptor (si la persona ya eligió) o del navegador.
+  const lang = resolveLang(cookieStore.get('i18next')?.value, headersList.get('accept-language'));
+  const { i18n } = await getServerTranslation(lang, defaultNS);
 
   return (
     <html lang={lang} className="!scroll-smooth" suppressHydrationWarning>
