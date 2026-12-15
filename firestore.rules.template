@@ -6,6 +6,8 @@ rules_version = '2';
 //   scripts/build-rules.mjs genera firestore.rules desde esta plantilla antes de desplegar.
 // - Cliente: un correo verificado que figura en clients/{id}.emails. Ve solo lo de ese cliente
 //   y solo lo marcado con visibility == 'client'.
+// - Link privado: quien tenga shares/{token} activo puede ver ese cuestionario y responderlo
+//   sin cuenta. El token es aleatorio (32 caracteres) y no se puede listar.
 // - Cualquiera puede crear un lead (formulario "Cotiza tu plataforma"), con campos validados.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -31,6 +33,13 @@ service cloud.firestore {
     function sharedWithMe(data) {
       return data.visibility == 'client' && isMember(data.clientId);
     }
+    // El link privado de un cuestionario está activo y apunta a ese cuestionario.
+    function linkOpen(data, itemId) {
+      return data.kind == 'questionnaire'
+        && data.get('shareToken', null) is string
+        && get(/databases/$(database)/documents/shares/$(data.shareToken)).data.active == true
+        && get(/databases/$(database)/documents/shares/$(data.shareToken)).data.itemId == itemId;
+    }
 
     // La interfaz lee este documento para saber si quien entró es admin.
     match /adminProbe/{id} {
@@ -48,8 +57,15 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Links privados: se pueden abrir sabiendo el token, pero nunca listar.
+    match /shares/{token} {
+      allow get: if isAdmin() || resource.data.active == true;
+      allow list, write: if isAdmin();
+    }
+
     match /items/{itemId} {
-      allow read: if isAdmin() || sharedWithMe(resource.data);
+      allow list: if isAdmin() || sharedWithMe(resource.data);
+      allow get: if isAdmin() || sharedWithMe(resource.data) || linkOpen(resource.data, itemId);
       allow create, delete: if isAdmin();
       // El cliente solo puede aceptar o rechazar un presupuesto enviado.
       allow update: if isAdmin() || (
@@ -72,17 +88,27 @@ service cloud.firestore {
       function item() { return get(/databases/$(database)/documents/items/$(itemId)).data; }
       function validAnswers() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['clientId', 'answers', 'comments', 'updatedBy', 'updatedAt', 'submittedAt', 'submittedBy'])
+        return d.keys().hasOnly(['clientId', 'answers', 'comments', 'updatedBy', 'updatedAt', 'submittedAt', 'submittedBy', 'shareToken'])
           && d.clientId == item().clientId
           && d.answers is map && d.comments is map
-          && d.updatedBy == myEmail()
           && d.updatedAt == request.time
           && (!('submittedAt' in d) || d.submittedAt is timestamp)
-          && (!('submittedBy' in d) || d.submittedBy is string);
+          && (!('submittedBy' in d) || (d.submittedBy is string && d.submittedBy.size() <= 160))
+          && (!('shareToken' in d) || d.shareToken == item().get('shareToken', null));
       }
-      allow read: if isAdmin() || sharedWithMe(item());
+      // Quien responde por el link demuestra que tiene el token al escribirlo en el documento.
+      function viaLink() {
+        let d = request.resource.data;
+        return d.get('shareToken', null) is string
+          && d.shareToken == item().get('shareToken', null)
+          && linkOpen(item(), itemId)
+          && d.updatedBy is string && d.updatedBy.size() <= 160;
+      }
+      allow get: if isAdmin() || sharedWithMe(item()) || linkOpen(item(), itemId);
+      allow list: if isAdmin();
       allow create, update: if isAdmin()
-        || (item().kind == 'questionnaire' && sharedWithMe(item()) && validAnswers());
+        || (item().kind == 'questionnaire' && validAnswers()
+            && ((sharedWithMe(item()) && request.resource.data.updatedBy == myEmail()) || viaLink()));
       allow delete: if isAdmin();
     }
 

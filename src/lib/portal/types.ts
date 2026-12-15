@@ -81,6 +81,20 @@ export interface QuestionnaireItem extends ItemBase {
   kind: 'questionnaire';
   intro?: string;
   sections: Section[];
+  /** Token del link privado activo (shares/{token}), si lo hay. */
+  shareToken?: string;
+}
+
+/** Link privado para responder un cuestionario sin cuenta. El id del documento es el token. */
+export interface Share {
+  id: string;
+  itemId: string;
+  projectId: string;
+  clientId: string;
+  /** Nombre de quien lo recibe; firma las respuestas. */
+  label: string;
+  active: boolean;
+  createdAt?: Timestamp | null;
 }
 
 export interface DocItem extends ItemBase {

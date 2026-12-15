@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { collection, deleteDoc, doc, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
 import {
-  ArrowLeft, ClipboardList, Eye, EyeOff, FileText, MessageSquareText, Pencil, Plus, Receipt, StickyNote, Trash2,
+  ArrowLeft, ClipboardList, Eye, EyeOff, FileText, Link2, MessageSquareText, Pencil, Plus, Receipt, StickyNote, Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -13,6 +13,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { AdminPage, AdminShell } from '@/components/admin/gate';
 import { ItemEditor, KIND_LABEL } from '@/components/admin/item-editor';
 import { ProjectDialog } from '@/components/admin/project-dialog';
+import { ShareDialog } from '@/components/admin/share-dialog';
 import { ProjectStatusBadge } from '@/components/portal/badges';
 import { QuoteStatusBadge } from '@/components/portal/quote';
 import { EmptyState, PageLoading } from '@/components/portal/shell';
@@ -20,6 +21,7 @@ import { firebase } from '@/lib/firebase';
 import { useLiveDoc, useLiveQuery } from '@/lib/portal/hooks';
 import {
   byNewest, countQuestions, formatMoney, quoteTotal, type Answers, type Client, type Item, type ItemKind, type Project,
+  type QuestionnaireItem,
 } from '@/lib/portal/types';
 import { cn } from '@/lib/utils';
 
@@ -36,7 +38,7 @@ function AnswersBadge({ itemId, total }: { itemId: string; total: number }) {
   );
 }
 
-function ItemRow({ item, projectId, onEdit }: { item: Item; projectId: string; onEdit: () => void }) {
+function ItemRow({ item, projectId, onEdit, onShare }: { item: Item; projectId: string; onEdit: () => void; onShare: () => void }) {
   const { db } = firebase();
   const Icon = ICON[item.kind];
   const shared = item.visibility === 'client';
@@ -47,6 +49,11 @@ function ItemRow({ item, projectId, onEdit }: { item: Item; projectId: string; o
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{KIND_LABEL[item.kind]}</span>
           {item.kind === 'quote' && <QuoteStatusBadge status={item.status} admin />}
+          {item.kind === 'questionnaire' && item.shareToken && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-live/15 px-2 py-0.5 text-[11px] font-semibold text-live">
+              <Link2 className="h-3 w-3" />Link activo
+            </span>
+          )}
         </div>
         <h3 className="mt-0.5 truncate font-semibold">{item.title}</h3>
         <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
@@ -68,6 +75,11 @@ function ItemRow({ item, projectId, onEdit }: { item: Item; projectId: string; o
           />
         </label>
         {item.kind === 'questionnaire' && (
+          <Button size="sm" variant="outline" className="gap-1.5" onClick={onShare}>
+            <Link2 className="h-4 w-4" />Link
+          </Button>
+        )}
+        {item.kind === 'questionnaire' && (
           <Button asChild size="sm" variant="outline" className="gap-1.5">
             <Link href={`/admin/p/${projectId}/a/${item.id}`}><MessageSquareText className="h-4 w-4" />Respuestas</Link>
           </Button>
@@ -80,7 +92,10 @@ function ItemRow({ item, projectId, onEdit }: { item: Item; projectId: string; o
           onClick={async () => {
             if (!confirm(`¿Borrar "${item.title}"?`)) return;
             await deleteDoc(doc(db, 'items', item.id));
-            if (item.kind === 'questionnaire') await deleteDoc(doc(db, 'answers', item.id)).catch(() => undefined);
+            if (item.kind === 'questionnaire') {
+              await deleteDoc(doc(db, 'answers', item.id)).catch(() => undefined);
+              if (item.shareToken) await deleteDoc(doc(db, 'shares', item.shareToken)).catch(() => undefined);
+            }
           }}
         >
           <Trash2 className="h-4 w-4" />
@@ -99,6 +114,7 @@ function ProjectAdmin({ projectId }: { projectId: string }) {
   const items = useLiveQuery<Item>(() => query(collection(db, 'items'), where('projectId', '==', projectId)), [projectId]);
   const [editor, setEditor] = useState<{ open: boolean; kind: ItemKind; item: Item | null }>({ open: false, kind: 'quote', item: null });
   const [editProject, setEditProject] = useState(false);
+  const [shareId, setShareId] = useState<string | null>(null);
 
   if (project.loading) return <PageLoading />;
   if (!p) return <AdminPage><EmptyState title="No existe este proyecto" /></AdminPage>;
@@ -156,7 +172,7 @@ function ProjectAdmin({ projectId }: { projectId: string }) {
         {items.loading ? <PageLoading /> : !list.length ? (
           <EmptyState title="Vacío" text="Agrega un presupuesto, un cuestionario, un documento o una nota privada." />
         ) : (
-          list.map((i) => <ItemRow key={i.id} item={i} projectId={p.id} onEdit={() => setEditor({ open: true, kind: i.kind, item: i })} />)
+          list.map((i) => <ItemRow key={i.id} item={i} projectId={p.id} onEdit={() => setEditor({ open: true, kind: i.kind, item: i })} onShare={() => setShareId(i.id)} />)
         )}
       </div>
 
@@ -169,6 +185,13 @@ function ProjectAdmin({ projectId }: { projectId: string }) {
         projectId={p.id}
       />
       <ProjectDialog open={editProject} onOpenChange={setEditProject} clientId={p.clientId} project={p} />
+      <ShareDialog
+        open={!!shareId}
+        onOpenChange={(o) => { if (!o) setShareId(null); }}
+        item={(list.find((i) => i.id === shareId && i.kind === 'questionnaire') as QuestionnaireItem | undefined) ?? null}
+        client={client.data}
+        projectName={p.name}
+      />
     </AdminPage>
   );
 }

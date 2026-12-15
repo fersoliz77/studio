@@ -94,6 +94,13 @@ const es = {
   pendingLeft: 'Te faltan {{n}}. Puedes enviar igual y seguir después.',
   sharedNote: 'Las respuestas se guardan solas y las ve todo tu equipo.',
   nextPending: 'Siguiente pendiente',
+  // link privado
+  linkArea: 'Preguntas',
+  linkHello: 'Hola, {{name}}',
+  linkIntro: 'Marca una opción en cada pregunta. Donde dice “Recomiendo” está mi sugerencia, y si ninguna encaja elige “Lo hablamos”.',
+  linkNote: 'Se guarda solo. Puedes cerrar y volver con este mismo link.',
+  linkOffTitle: 'Este link ya no está activo',
+  linkOffText: 'Pídele a Fer uno nuevo y lo retomas donde lo dejaste.',
   // documento
   openDoc: 'Abrir documento',
   openLink: 'Abrir link',
@@ -207,6 +214,13 @@ const en: Dict = {
   pendingLeft: '{{n}} left. You can send now and continue later.',
   sharedNote: 'Answers save automatically and your whole team sees them.',
   nextPending: 'Next unanswered',
+  // private link
+  linkArea: 'Questions',
+  linkHello: 'Hi, {{name}}',
+  linkIntro: 'Pick one option per question. “Recommended” marks my suggestion; if none fits, choose “Let’s talk”.',
+  linkNote: 'It saves automatically. You can come back with this same link.',
+  linkOffTitle: 'This link is no longer active',
+  linkOffText: 'Ask Fer for a new one and pick up where you left off.',
   openDoc: 'Open document',
   openLink: 'Open link',
   qTitle: 'Get a quote for your platform',

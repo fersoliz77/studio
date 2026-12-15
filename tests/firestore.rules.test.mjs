@@ -127,6 +127,58 @@ test('respuestas de cuestionario: solo miembros, solo compartidos, con forma vá
   await assertFails(getDoc(doc(as('zoe@other.com'), 'answers/q')));
 });
 
+test('link privado: sin cuenta se abre y se responde solo ese cuestionario', async () => {
+  const TOKEN = 'tok_abcdefghijklmnopqrstuvwxyz123456';
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'items/qPriv'), { clientId: 'acme', projectId: 'p1', kind: 'questionnaire', visibility: 'private', shareToken: TOKEN });
+    await setDoc(doc(db, 'shares/' + TOKEN), { itemId: 'qPriv', clientId: 'acme', projectId: 'p1', label: 'Angelo', active: true });
+    // Un token falso apuntando a otro ítem no sirve.
+    await setDoc(doc(db, 'items/note'), { clientId: 'acme', projectId: 'p1', kind: 'note', visibility: 'private', body: 'secreto', shareToken: TOKEN });
+  });
+  const db = anon();
+  const ok = {
+    clientId: 'acme', answers: { a1: 'Sí' }, comments: {}, updatedBy: 'Angelo · link',
+    updatedAt: serverTimestamp(), shareToken: TOKEN,
+  };
+  await assertSucceeds(getDoc(doc(db, 'shares/' + TOKEN)));
+  await assertSucceeds(getDoc(doc(db, 'items/qPriv')));
+  await assertSucceeds(setDoc(doc(db, 'answers/qPriv'), ok));
+  await assertSucceeds(getDoc(doc(db, 'answers/qPriv')));
+  await assertSucceeds(setDoc(doc(db, 'answers/qPriv'), { ...ok, submittedAt: Timestamp.now(), submittedBy: 'Angelo · link' }));
+  // Lo que no se puede: listar, adivinar otro token, tocar otro ítem o sumar campos.
+  await assertFails(getDocs(collection(db, 'shares')));
+  await assertFails(getDocs(query(collection(db, 'items'), where('clientId', '==', 'acme'))));
+  await assertFails(getDoc(doc(db, 'shares/otro-token')));
+  await assertFails(getDoc(doc(db, 'items/note')));
+  await assertFails(getDoc(doc(db, 'items/q')));
+  await assertFails(setDoc(doc(db, 'answers/qPriv'), { ...ok, shareToken: 'otro-token' }));
+  await assertFails(setDoc(doc(db, 'answers/qPriv'), { ...ok, extra: 1 }));
+  await assertFails(setDoc(doc(db, 'answers/q'), ok));
+  await assertFails(getDocs(collection(db, 'answers')));
+  // Desde el portal, el miembro firma con su propio correo (no puede hacerse pasar por otro).
+  const member = { clientId: 'acme', answers: {}, comments: {}, updatedAt: serverTimestamp() };
+  await assertSucceeds(setDoc(doc(as('ana@acme.com'), 'answers/q'), { ...member, updatedBy: 'ana@acme.com' }));
+  await assertFails(setDoc(doc(as('ana@acme.com'), 'answers/q'), { ...member, updatedBy: 'otra@acme.com' }));
+  // Si el cuestionario tiene link, el miembro conserva el token al guardar.
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), 'items/qPriv'), { visibility: 'client' });
+  });
+  await assertSucceeds(setDoc(doc(as('ana@acme.com'), 'answers/qPriv'), { ...member, updatedBy: 'ana@acme.com', shareToken: TOKEN }));
+  await assertFails(setDoc(doc(as('ana@acme.com'), 'answers/qPriv'), { ...member, updatedBy: 'ana@acme.com', shareToken: 'otro' }));
+  // Al desactivar el link se cierra todo.
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), 'shares/' + TOKEN), { active: false });
+  });
+  await assertFails(getDoc(doc(db, 'shares/' + TOKEN)));
+  await assertFails(getDoc(doc(db, 'items/qPriv')));
+  await assertFails(getDoc(doc(db, 'answers/qPriv')));
+  await assertFails(setDoc(doc(db, 'answers/qPriv'), ok));
+  // Y solo el admin crea links.
+  await assertFails(setDoc(doc(as('ana@acme.com'), 'shares/nuevo'), { itemId: 'q', active: true }));
+  await assertSucceeds(setDoc(doc(as(ADMIN), 'shares/nuevo'), { itemId: 'q', active: true }));
+});
+
 test('leads: cualquiera crea uno válido; solo el admin los lee', async () => {
   const lead = {
     name: 'Laura', email: 'laura@x.com', company: 'X', answers: { type: 'saas' },

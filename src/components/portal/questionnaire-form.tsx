@@ -26,14 +26,19 @@ export function QuestionnaireForm({
   initial,
   readOnly = false,
   projectName,
+  actor,
 }: {
   item: QuestionnaireItem;
   initial: Answers | null;
   readOnly?: boolean;
   projectName?: string;
+  /** Quien responde por link privado, sin cuenta. Firma las respuestas en lugar del correo. */
+  actor?: string;
 }) {
   const { t, lang } = usePortalT();
-  const { email, user } = useAuth();
+  const auth = useAuth();
+  const email = actor ?? auth.email;
+  const displayName = actor ?? (auth.user?.displayName || auth.email);
   const { toast } = useToast();
   const [answers, setAnswers] = useState<Vals>(initial?.answers || {});
   const [comments, setComments] = useState<Record<string, string>>(initial?.comments || {});
@@ -65,6 +70,7 @@ export function QuestionnaireForm({
           updatedBy: email,
           updatedAt: serverTimestamp(),
           ...(sub || {}),
+          ...(item.shareToken ? { shareToken: item.shareToken } : {}),
         });
         setSaveState('saved');
         return true;
@@ -74,7 +80,7 @@ export function QuestionnaireForm({
         return false;
       }
     },
-    [item.id, item.clientId, email, submitted],
+    [item.id, item.clientId, item.shareToken, email, submitted],
   );
 
   const schedule = (a: Vals, c: Record<string, string>) => {
@@ -147,8 +153,8 @@ export function QuestionnaireForm({
     ]);
     notifyFer(
       `Respuestas: ${item.title} (${done}/${all.length})`,
-      user?.displayName || email,
-      email,
+      displayName,
+      actor ? '' : email,
       `Proyecto: ${projectName || item.projectId}\n${lines.join('\n')}`,
     );
   };
@@ -204,7 +210,7 @@ export function QuestionnaireForm({
       </div>
 
       {item.intro && <p className="mt-8 max-w-2xl text-muted-foreground whitespace-pre-line">{item.intro}</p>}
-      {!readOnly && <p className="mt-3 text-sm text-muted-foreground">{t('sharedNote')}</p>}
+      {!readOnly && <p className="mt-3 text-sm text-muted-foreground">{t(actor ? 'linkNote' : 'sharedNote')}</p>}
 
       {item.sections.map((s, si) => (
         <section key={s.id} id={`sec-${s.id}`} className="mt-12 scroll-mt-44">
@@ -360,7 +366,7 @@ export function QuestionnaireForm({
         >
           <h2 className="font-headline text-2xl font-bold">{done === all.length ? '🎉 ' : ''}{t('submit')}</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            {done < all.length ? t('pendingLeft', { n: all.length - done }) : t('sharedNote')}
+            {done < all.length ? t('pendingLeft', { n: all.length - done }) : t(actor ? 'linkNote' : 'sharedNote')}
           </p>
           {done < all.length && (
             <div className="mt-4 flex flex-wrap gap-1.5">
