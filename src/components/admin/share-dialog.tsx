@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { deleteField, doc, serverTimestamp, writeBatch } from 'firebase/firestore';
-import { Check, Copy, ExternalLink, Link2, Link2Off, Mail } from 'lucide-react';
+import { Check, ClipboardCopy, Copy, ExternalLink, Link2, Link2Off, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,7 +10,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useToast } from '@/hooks/use-toast';
 import { firebase } from '@/lib/firebase';
 import { useLiveDoc } from '@/lib/portal/hooks';
-import type { Client, QuestionnaireItem, Share } from '@/lib/portal/types';
+import { gmailComposeUrl, mailtoUrl, shareEmail } from '@/lib/portal/share-email';
+import { countQuestions, type Client, type QuestionnaireItem, type Share } from '@/lib/portal/types';
 
 /** 24 bytes aleatorios en base64url: 32 caracteres, imposible de adivinar. */
 function newToken() {
@@ -20,11 +21,6 @@ function newToken() {
 
 function linkFor(token: string) {
   return `${window.location.origin}/r/${token}`;
-}
-
-function mailto(to: string[], subject: string, body: string) {
-  const q = `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  return `mailto:${to.map(encodeURIComponent).join(',')}?${q}`;
 }
 
 export function ShareDialog({
@@ -45,7 +41,7 @@ export function ShareDialog({
   const share = useLiveDoc<Share>(item?.shareToken ? `shares/${item.shareToken}` : null);
   const [label, setLabel] = useState('');
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'' | 'link' | 'mail'>('');
 
   useEffect(() => {
     if (open) setLabel(client?.name || '');
@@ -54,7 +50,6 @@ export function ShareDialog({
   if (!item) return null;
   const active = !!item.shareToken && share.data?.active === true;
   const url = active ? linkFor(item.shareToken!) : '';
-  const firstName = (share.data?.label || label || '').trim().split(' ')[0];
 
   const create = async () => {
     setBusy(true);
@@ -93,29 +88,25 @@ export function ShareDialog({
     }
   };
 
-  const copy = async () => {
-    await navigator.clipboard.writeText(url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
-  };
-
-  const subject = `${item.title} · ${projectName}`;
-  const body = [
-    `Hola${firstName ? ` ${firstName}` : ''}:`,
-    '',
-    `Te dejo las preguntas que necesito para cerrar el alcance de ${projectName}. Son de opción múltiple, marqué la que recomiendo en cada una y se guardan solas, así que puedes hacerlas en partes:`,
-    '',
+  const { subject, body } = shareEmail({
+    name: share.data?.label || label,
+    projectName,
+    title: item.title,
     url,
-    '',
-    'No hace falta crear cuenta. Cualquier duda me escribes.',
-    '',
-    'Gracias,',
-    'Fer',
-  ].join('\n');
+    questions: countQuestions(item.sections || []),
+    sections: (item.sections || []).length,
+  });
+  const to = client?.emails || [];
+
+  const copy = async (what: 'link' | 'mail') => {
+    await navigator.clipboard.writeText(what === 'link' ? url : `Asunto: ${subject}\n\n${body}`);
+    setCopied(what);
+    setTimeout(() => setCopied(''), 1600);
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Link para responder sin cuenta</DialogTitle>
           <DialogDescription>
@@ -128,28 +119,38 @@ export function ShareDialog({
           <div className="space-y-4">
             <div className="flex gap-2">
               <Input readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Link" className="font-mono text-xs" />
-              <Button type="button" variant="outline" onClick={copy} className="shrink-0 gap-1.5">
-                {copied ? <Check className="h-4 w-4 text-live" /> : <Copy className="h-4 w-4" />}
-                {copied ? 'Copiado' : 'Copiar'}
+              <Button type="button" variant="outline" onClick={() => copy('link')} className="shrink-0 gap-1.5">
+                {copied === 'link' ? <Check className="h-4 w-4 text-live" /> : <Copy className="h-4 w-4" />}
+                {copied === 'link' ? 'Copiado' : 'Copiar'}
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
               Para: <strong>{share.data?.label || 'sin nombre'}</strong> · sus respuestas se firman como “{share.data?.label || 'Link'} · link”.
             </p>
+            <div className="rounded-xl border bg-muted/30">
+              <div className="border-b px-3.5 py-2.5 text-xs">
+                <p><span className="text-muted-foreground">Para:</span> {to.length ? to.join(', ') : <em className="text-muted-foreground">agrega su correo en el cliente</em>}</p>
+                <p className="mt-0.5"><span className="text-muted-foreground">Asunto:</span> <strong>{subject}</strong></p>
+              </div>
+              <pre className="max-h-56 overflow-y-auto whitespace-pre-wrap px-3.5 py-3 font-sans text-[13px] leading-relaxed">{body}</pre>
+            </div>
             <div className="flex flex-wrap gap-2">
               <Button asChild className="gap-2">
-                <a href={mailto(client?.emails || [], subject, body)}>
-                  <Mail className="h-4 w-4" />Enviar por email
+                <a href={gmailComposeUrl(to, subject, body)} target="_blank" rel="noopener noreferrer">
+                  <Mail className="h-4 w-4" />Abrir en Gmail
                 </a>
               </Button>
               <Button asChild variant="outline" className="gap-2">
-                <a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" />Abrir</a>
+                <a href={mailtoUrl(to, subject, body)}><Mail className="h-4 w-4" />Otro programa</a>
+              </Button>
+              <Button type="button" variant="outline" onClick={() => copy('mail')} className="gap-2">
+                {copied === 'mail' ? <Check className="h-4 w-4 text-live" /> : <ClipboardCopy className="h-4 w-4" />}
+                {copied === 'mail' ? 'Copiado' : 'Copiar email'}
+              </Button>
+              <Button asChild variant="ghost" className="gap-2">
+                <a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" />Ver como {share.data?.label || 'el cliente'}</a>
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              “Enviar por email” abre tu correo con el mensaje armado
-              {client?.emails?.length ? ` para ${client.emails.join(', ')}` : ''}. Lo revisas y lo mandas desde tu cuenta.
-            </p>
           </div>
         ) : (
           <div className="space-y-2">
