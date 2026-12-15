@@ -52,19 +52,23 @@ export default function SharedQuestionnairePage() {
         </div>
       )}
       {state.status === 'ready' && (
-        <div className="container mx-auto max-w-3xl px-4 py-8 md:px-6 md:py-12">
-          {state.share.label && (
-            <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-live">
-              <LinkIcon className="h-3.5 w-3.5" />
-              {t('linkHello', { name: state.share.label })}
-            </p>
-          )}
-          <h1 className="mt-3 font-headline text-4xl font-bold tracking-tight text-balance md:text-5xl">{state.item.title}</h1>
-          <p className="mt-3 mb-2 max-w-2xl text-muted-foreground">{t('linkIntro')}</p>
+        <div className="container mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-12">
           <QuestionnaireForm
             item={state.item}
             initial={state.answers}
             actor={`${state.share.label || 'Link'} · link`}
+            header={
+              <div className="mb-6">
+                {state.share.label && (
+                  <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-live">
+                    <LinkIcon className="h-3.5 w-3.5" />
+                    {t('linkHello', { name: state.share.label })}
+                  </p>
+                )}
+                <h1 className="mt-3 font-headline text-4xl font-bold tracking-tight text-balance md:text-5xl">{state.item.title}</h1>
+                <p className="mt-3 max-w-2xl text-muted-foreground">{t('linkIntro')}</p>
+              </div>
+            }
           />
         </div>
       )}

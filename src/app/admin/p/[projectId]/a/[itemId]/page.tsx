@@ -36,21 +36,30 @@ function AnswersView({ projectId, itemId }: { projectId: string; itemId: string 
   };
 
   return (
-    <div className="container mx-auto max-w-3xl px-4 py-8 md:px-6 md:py-12">
-      <Link href={`/admin/p/${projectId}`} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" />Proyecto
-      </Link>
-      <div className="mt-4 mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-headline text-4xl font-bold tracking-tight">{item.data.title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {answers.data ? `Última edición de ${answers.data.updatedBy}` : 'Todavía nadie respondió.'}
-          </p>
-        </div>
-        <Button variant="outline" className="gap-2" onClick={copy}><Copy className="h-4 w-4" />Copiar como texto</Button>
-      </div>
+    <div className="container mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-12">
       {/* key: cuando llegan respuestas nuevas, se vuelve a pintar con ellas */}
-      <QuestionnaireForm key={answers.data?.updatedAt?.toMillis() || 0} item={item.data} initial={answers.data} readOnly />
+      <QuestionnaireForm
+        key={answers.data?.updatedAt?.toMillis() || 0}
+        item={item.data}
+        initial={answers.data}
+        readOnly
+        header={
+          <div className="mb-6">
+            <Link href={`/admin/p/${projectId}`} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+              <ArrowLeft className="h-4 w-4" />Proyecto
+            </Link>
+            <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h1 className="font-headline text-4xl font-bold tracking-tight">{item.data.title}</h1>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {answers.data ? `Última edición de ${answers.data.updatedBy}` : 'Todavía nadie respondió.'}
+                </p>
+              </div>
+              <Button variant="outline" className="gap-2" onClick={copy}><Copy className="h-4 w-4" />Copiar como texto</Button>
+            </div>
+          </div>
+        }
+      />
     </div>
   );
 }

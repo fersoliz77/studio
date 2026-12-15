@@ -94,6 +94,8 @@ const es = {
   pendingLeft: 'Te faltan {{n}}. Puedes enviar igual y seguir después.',
   sharedNote: 'Las respuestas se guardan solas y las ve todo tu equipo.',
   nextPending: 'Siguiente pendiente',
+  sections: 'Secciones',
+  goSubmit: 'Revisar y enviar',
   // link privado
   linkArea: 'Preguntas',
   linkHello: 'Hola, {{name}}',
@@ -214,6 +216,8 @@ const en: Dict = {
   pendingLeft: '{{n}} left. You can send now and continue later.',
   sharedNote: 'Answers save automatically and your whole team sees them.',
   nextPending: 'Next unanswered',
+  sections: 'Sections',
+  goSubmit: 'Review and send',
   // private link
   linkArea: 'Questions',
   linkHello: 'Hi, {{name}}',

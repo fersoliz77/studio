@@ -31,13 +31,21 @@ function View({ projectId, itemId }: { projectId: string; itemId: string }) {
   }
 
   return (
-    <div className="container mx-auto max-w-3xl px-4 py-8 md:px-6 md:py-12">
-      <Link href={`/portal/${projectId}`} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" />
-        {project.data?.name || t('back')}
-      </Link>
-      <h1 className="mt-4 mb-6 font-headline text-4xl font-bold tracking-tight text-balance md:text-5xl">{item.data.title}</h1>
-      <QuestionnaireForm item={item.data} initial={answers.data} projectName={project.data?.name} />
+    <div className="container mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-12">
+      <QuestionnaireForm
+        item={item.data}
+        initial={answers.data}
+        projectName={project.data?.name}
+        header={
+          <div className="mb-6">
+            <Link href={`/portal/${projectId}`} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+              <ArrowLeft className="h-4 w-4" />
+              {project.data?.name || t('back')}
+            </Link>
+            <h1 className="mt-4 font-headline text-4xl font-bold tracking-tight text-balance md:text-5xl">{item.data.title}</h1>
+          </div>
+        }
+      />
     </div>
   );
 }

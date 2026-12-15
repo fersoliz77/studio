@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { doc, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
-import { Check, MessageSquare, MessagesSquare, Sparkles, ArrowRight, Send, CloudOff } from 'lucide-react';
+import { Check, MessageSquare, MessagesSquare, Sparkles, ArrowRight, Send, CloudOff, CornerDownRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
@@ -21,12 +21,30 @@ function isAnswered(q: Question, a: Vals, c: Record<string, string>) {
   return typeof v === 'string' && v.length > 0;
 }
 
+const plainTitle = (t: string) => t.replace(/^[A-Z]\.\s*/, '');
+
+function ProgressRing({ pct, size = 52 }: { pct: number; size?: number }) {
+  const r = (size - 6) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90 shrink-0" aria-hidden>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth="5" className="stroke-muted" />
+      <circle
+        cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth="5" strokeLinecap="round"
+        className="stroke-live transition-[stroke-dashoffset] duration-700"
+        strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)}
+      />
+    </svg>
+  );
+}
+
 export function QuestionnaireForm({
   item,
   initial,
   readOnly = false,
   projectName,
   actor,
+  header,
 }: {
   item: QuestionnaireItem;
   initial: Answers | null;
@@ -34,6 +52,8 @@ export function QuestionnaireForm({
   projectName?: string;
   /** Quien responde por link privado, sin cuenta. Firma las respuestas en lugar del correo. */
   actor?: string;
+  /** Título y textos de la página: van en la columna principal, al lado del índice. */
+  header?: ReactNode;
 }) {
   const { t, lang } = usePortalT();
   const auth = useAuth();
@@ -54,6 +74,44 @@ export function QuestionnaireForm({
   const refs = useRef<Record<string, HTMLElement | null>>({});
 
   const all = useMemo(() => item.sections.flatMap((s) => s.qs), [item.sections]);
+  const [activeSec, setActiveSec] = useState(item.sections[0]?.id || '');
+
+  // Sección activa: la última cuyo título ya cruzó la mitad de la pantalla.
+  useEffect(() => {
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        let cur = item.sections[0]?.id || '';
+        for (const s of item.sections) {
+          const el = refs.current[`sec-${s.id}`];
+          if (el && el.getBoundingClientRect().top < window.innerHeight * 0.5) cur = s.id;
+        }
+        setActiveSec(cur);
+      });
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
+  }, [item.sections]);
+
+  // En el celular, la fila de secciones se desliza para dejar la activa en el centro.
+  const chipsRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const nav = chipsRef.current;
+    const chip = nav?.querySelector<HTMLElement>(`[data-sec="${activeSec}"]`);
+    if (!nav || !chip || !nav.offsetParent) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const left = chip.offsetLeft - (nav.clientWidth - chip.offsetWidth) / 2;
+    nav.scrollTo({ left: Math.max(0, left), behavior: reduce ? 'auto' : 'smooth' });
+  }, [activeSec]);
+
+  const goSection = (id: string) => {
+    const el = refs.current[`sec-${id}`];
+    if (!el) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  };
   const numberOf = useMemo(() => Object.fromEntries(all.map((q, i) => [q.id, i + 1])), [all]);
   const done = all.filter((q) => isAnswered(q, answers, comments)).length;
   const pct = all.length ? Math.round((done / all.length) * 100) : 0;
@@ -162,21 +220,96 @@ export function QuestionnaireForm({
   const fmtDate = (ts: Timestamp) =>
     ts.toDate().toLocaleString(lang === 'es' ? 'es-AR' : 'en-US', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
+  const saveLabel = !readOnly && saveState !== 'idle' && (
+    <span className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
+      {saveState === 'saving' && t('saving')}
+      {saveState === 'saved' && (<><Check className="h-3.5 w-3.5 text-live" />{t('saved')}</>)}
+      {saveState === 'error' && (<><CloudOff className="h-3.5 w-3.5 text-destructive" />{t('saveError')}</>)}
+    </span>
+  );
+
   return (
-    <div className="pb-28">
-      {/* Barra de avance */}
-      <div className="sticky top-16 z-30 -mx-4 border-b bg-background/85 px-4 py-3 backdrop-blur-md md:mx-0 md:rounded-2xl md:border">
+    <div className="pb-28 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12 xl:gap-16">
+      {/* Índice lateral (escritorio) */}
+      <aside className="hidden lg:block">
+        <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pb-6 pr-1">
+          <div className="flex items-center gap-3.5 rounded-2xl border bg-card p-4">
+            <div className="relative">
+              <ProgressRing pct={pct} />
+              <span className="absolute inset-0 grid place-items-center text-[11px] font-bold tabular-nums">{pct}%</span>
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold tabular-nums">{t('answeredOf', { n: done, total: all.length })}</p>
+              <div className="mt-0.5 min-h-[18px]">{saveLabel}</div>
+            </div>
+          </div>
+
+          <p className="mt-6 px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t('sections')}</p>
+          <nav aria-label={t('sections')} className="mt-2">
+            <ol className="space-y-0.5">
+              {item.sections.map((s, si) => {
+                const n = s.qs.filter((q) => isAnswered(q, answers, comments)).length;
+                const full = n === s.qs.length;
+                const active = activeSec === s.id;
+                return (
+                  <li key={s.id}>
+                    <button
+                      type="button"
+                      onClick={() => goSection(s.id)}
+                      aria-current={active ? 'location' : undefined}
+                      className={cn(
+                        'group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm transition-colors',
+                        active ? 'bg-muted font-semibold text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          'grid h-6 w-6 shrink-0 place-items-center rounded-lg border text-[11px] font-bold tabular-nums transition-colors',
+                          full ? 'border-live bg-live text-white' : active ? 'border-foreground/30 bg-background' : 'bg-background',
+                        )}
+                        aria-hidden
+                      >
+                        {full ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : si + 1}
+                      </span>
+                      <span className="min-w-0 flex-1 leading-snug">{plainTitle(s.title)}</span>
+                      <span className={cn('shrink-0 text-xs tabular-nums', full ? 'text-live' : 'text-muted-foreground')}>
+                        {n}/{s.qs.length}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+
+          {!readOnly && (
+            <div className="mt-6 grid gap-2">
+              {done < all.length && (
+                <Button variant="outline" onClick={nextPending} className="w-full justify-between">
+                  {t('nextPending')}<ArrowRight className="h-4 w-4" />
+                </Button>
+              )}
+              <Button
+                variant={done === all.length ? 'default' : 'ghost'}
+                onClick={() => goTo('__submit', 'start')}
+                className="w-full justify-between"
+              >
+                {t('goSubmit')}<CornerDownRight className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
+        </div>
+      </aside>
+
+      <div className="min-w-0 max-w-3xl">
+      {header}
+      {/* Barra de avance (celular y tablet) */}
+      <div className="sticky top-16 z-30 -mx-4 border-b bg-background/85 px-4 py-3 backdrop-blur-md md:mx-0 md:rounded-2xl md:border lg:hidden">
         <div className="flex items-center gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2 text-sm">
               <span className="font-medium tabular-nums">{t('answeredOf', { n: done, total: all.length })}</span>
-              {!readOnly && (
-                <span className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
-                  {saveState === 'saving' && t('saving')}
-                  {saveState === 'saved' && (<><Check className="h-3.5 w-3.5 text-live" />{t('saved')}</>)}
-                  {saveState === 'error' && (<><CloudOff className="h-3.5 w-3.5 text-destructive" />{t('saveError')}</>)}
-                </span>
-              )}
+              {saveLabel}
             </div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
               <div className="h-full rounded-full bg-live transition-all duration-500" style={{ width: `${pct}%` }} />
@@ -189,21 +322,26 @@ export function QuestionnaireForm({
             </Button>
           )}
         </div>
-        <nav className="mt-3 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]" aria-label="Secciones">
+        <nav ref={chipsRef} className="relative mt-3 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]" aria-label={t('sections')}>
           {item.sections.map((s) => {
             const n = s.qs.filter((q) => isAnswered(q, answers, comments)).length;
             const full = n === s.qs.length;
+            const active = activeSec === s.id;
             return (
-              <a
+              <button
                 key={s.id}
-                href={`#sec-${s.id}`}
+                type="button"
+                onClick={() => goSection(s.id)}
+                data-sec={s.id}
+                aria-current={active ? 'location' : undefined}
                 className={cn(
-                  'shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors hover:bg-muted',
+                  'shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-all duration-300 hover:bg-muted',
                   full && 'border-live/40 text-live',
+                  active && 'border-foreground bg-foreground text-background hover:bg-foreground/90',
                 )}
               >
-                {s.title.replace(/^[A-Z]\.\s*/, '')} <span className="tabular-nums opacity-70">{n}/{s.qs.length}</span>
-              </a>
+                {plainTitle(s.title)} <span className="tabular-nums opacity-70">{n}/{s.qs.length}</span>
+              </button>
             );
           })}
         </nav>
@@ -213,11 +351,11 @@ export function QuestionnaireForm({
       {!readOnly && <p className="mt-3 text-sm text-muted-foreground">{t(actor ? 'linkNote' : 'sharedNote')}</p>}
 
       {item.sections.map((s, si) => (
-        <section key={s.id} id={`sec-${s.id}`} className="mt-12 scroll-mt-44">
+        <section key={s.id} id={`sec-${s.id}`} ref={(el) => { refs.current[`sec-${s.id}`] = el; }} className="mt-12 scroll-mt-44 lg:scroll-mt-24">
           <p className="text-sm font-semibold uppercase tracking-wider text-live">
             {si + 1} / {item.sections.length}
           </p>
-          <h2 className="mt-1 font-headline text-3xl font-bold tracking-tight">{s.title.replace(/^[A-Z]\.\s*/, '')}</h2>
+          <h2 className="mt-1 font-headline text-3xl font-bold tracking-tight">{plainTitle(s.title)}</h2>
           {s.intro && <p className="mt-2 max-w-2xl text-muted-foreground">{s.intro}</p>}
 
           <div className="mt-6 space-y-4">
@@ -230,7 +368,7 @@ export function QuestionnaireForm({
                   key={q.id}
                   ref={(el) => { refs.current[q.id] = el; }}
                   className={cn(
-                    'scroll-mt-48 rounded-2xl border bg-card p-5 transition-all duration-300 md:p-6',
+                    'scroll-mt-48 rounded-2xl border bg-card p-5 transition-all duration-300 md:p-6 lg:scroll-mt-28',
                     answered && 'border-live/40',
                   )}
                 >
@@ -362,7 +500,7 @@ export function QuestionnaireForm({
       {!readOnly && (
         <section
           ref={(el) => { refs.current.__submit = el; }}
-          className="mt-14 scroll-mt-44 rounded-3xl border bg-card p-7 md:p-9"
+          className="mt-14 scroll-mt-44 rounded-3xl border bg-card p-7 md:p-9 lg:scroll-mt-24"
         >
           <h2 className="font-headline text-2xl font-bold">{done === all.length ? '🎉 ' : ''}{t('submit')}</h2>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -398,6 +536,7 @@ export function QuestionnaireForm({
           {t('submitted', { date: fmtDate(submitted.at) })} · {submitted.by}
         </p>
       )}
+      </div>
     </div>
   );
 }
