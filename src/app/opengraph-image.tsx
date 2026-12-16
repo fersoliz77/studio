@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 
 // Imagen que muestran WhatsApp, LinkedIn y X al compartir el link.
-export const alt = 'Fer Soliz · Construyo productos reales con IA';
+export const alt = 'Fer Soliz · Productos que funcionan';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -17,7 +17,7 @@ export default function OpengraphImage() {
           justifyContent: 'space-between',
           padding: '72px 80px',
           background: '#0b0d12',
-          backgroundImage: 'radial-gradient(circle at 85% 15%, rgba(59,130,246,0.35), transparent 45%)',
+          backgroundImage: 'radial-gradient(circle at 85% 15%, rgba(52,200,138,0.24), transparent 45%)',
           color: '#f2f5fa',
           fontFamily: 'sans-serif',
         }}
@@ -45,8 +45,8 @@ export default function OpengraphImage() {
           <div style={{ display: 'flex', flexDirection: 'column', fontSize: 84, fontWeight: 700, letterSpacing: -2, lineHeight: 1.04 }}>
             <div style={{ display: 'flex' }}>Construyo productos</div>
             <div style={{ display: 'flex' }}>
-              <span style={{ color: '#60a5fa', marginRight: 22 }}>reales</span>
-              <span>con IA.</span>
+              <span style={{ color: '#34c88a', marginRight: 22 }}>que</span>
+              <span>funcionan.</span>
             </div>
           </div>
           <div style={{ fontSize: 27, color: '#a3adbd' }}>

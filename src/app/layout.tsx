@@ -12,13 +12,13 @@ const SITE_URL = 'https://www.fersoliz.dev';
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   alternates: { canonical: '/' },
-  title: 'Fer Soliz · Construyo productos reales con IA',
+  title: 'Fer Soliz · Productos que funcionan',
   description:
-    'Fly Delivery, GetBackplate, Vibe Studio, Bajo Flores y FM Bajo Flores 88.1: productos publicados y en uso, construidos con IA de punta a punta.',
+    'Fly Delivery, GetBackplate, Vibe Studio, Bajo Flores y FM Bajo Flores 88.1: cinco productos publicados y en uso. De la idea al lanzamiento y la operación.',
   keywords: ['Fer Soliz', 'productos con IA', 'AI product builder', 'founder', 'Next.js', 'Flutter', 'Buenos Aires'],
   openGraph: {
-    title: 'Fer Soliz · Construyo productos reales con IA',
-    description: 'Cinco productos publicados: delivery, software para restaurantes, educación, una app de barrio y una radio.',
+    title: 'Fer Soliz · Productos que funcionan',
+    description: 'Cinco productos publicados y en uso: delivery, software para restaurantes, educación, una app de barrio y una radio.',
     type: 'website',
     url: SITE_URL,
     siteName: 'Fer Soliz',

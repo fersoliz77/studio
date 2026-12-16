@@ -12,9 +12,9 @@
   },
   "hero": {
     "eyebrow": "Founder · Buenos Aires, Argentina",
-    "titleStart": "Construyo productos",
-    "titleHighlight": "reales",
-    "titleEnd": "con IA.",
+    "titleStart": "Construyo",
+    "titleHighlight": "productos",
+    "titleEnd": "que funcionan.",
     "description": "No son demos ni maquetas: son productos publicados que puedes abrir y usar hoy. Delivery, software para restaurantes, educación, una app de barrio y una radio.",
     "secondary": "Me encargo de todo el recorrido: producto, diseño, código, lanzamiento y operación.",
     "ctaProducts": "Ver los productos",
@@ -117,7 +117,7 @@
   },
   "how": {
     "eyebrow": "Cómo construyo",
-    "title": "Con IA, el lenguaje es un detalle",
+    "title": "De la idea a un producto en uso",
     "description": "Lo que importa es saber qué construir, que funcione en el mundo real y mantenerlo vivo. Esto es lo que ya resolví, con el producto donde puedes comprobarlo.",
     "capabilitiesTitle": "Problemas que ya resolví",
     "capabilities": [
@@ -215,7 +215,7 @@
     "title": "¿Tienes un producto por construir?",
     "description": "Si tienes una idea, un negocio que necesita su propio software o un producto que hay que sacar adelante, hablemos.",
     "aboutName": "Fer Soliz",
-    "aboutRole": "Founder y constructor de productos con IA",
+    "aboutRole": "Founder y desarrollador de productos",
     "aboutText": "Empecé construyendo para mi barrio y hoy hago productos para negocios, restaurantes y alumnos. Me muevo entre producto, diseño y código para que las cosas lleguen a usarse.",
     "whatsapp": "WhatsApp",
     "emailTitle": "Correo",
@@ -231,7 +231,7 @@
     "sendingMessage": "Enviando..."
   },
   "footer": {
-    "built": "Este sitio también lo construí con IA.",
+    "built": "Hecho por Fer Soliz.",
     "clientAccess": "Portal de clientes"
   },
   "toast": {

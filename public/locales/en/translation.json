@@ -13,8 +13,8 @@
   "hero": {
     "eyebrow": "Founder · Buenos Aires, Argentina",
     "titleStart": "I build",
-    "titleHighlight": "real",
-    "titleEnd": "products with AI.",
+    "titleHighlight": "products",
+    "titleEnd": "people use.",
     "description": "Not demos or mockups: shipped products you can open and use today. Delivery, restaurant software, education, a neighborhood app and a radio station.",
     "secondary": "I own the whole path: product, design, code, launch and operations.",
     "ctaProducts": "See the products",
@@ -117,7 +117,7 @@
   },
   "how": {
     "eyebrow": "How I build",
-    "title": "With AI, the language is a detail",
+    "title": "From idea to a product people use",
     "description": "What matters is knowing what to build, making it work in production and keeping it running. This is what I've already solved, with the product where you can see it.",
     "capabilitiesTitle": "Problems I've already solved",
     "capabilities": [
@@ -215,7 +215,7 @@
     "title": "Got a product to build?",
     "description": "If you have an idea, a business that needs its own software or a product that needs to get shipped, let's talk.",
     "aboutName": "Fer Soliz",
-    "aboutRole": "Founder and AI product builder",
+    "aboutRole": "Founder and product builder",
     "aboutText": "I started building for my own neighborhood and now I make products for merchants, restaurants and students. I move between product, design and code so things actually get used.",
     "whatsapp": "WhatsApp",
     "emailTitle": "Email",
@@ -231,7 +231,7 @@
     "sendingMessage": "Sending..."
   },
   "footer": {
-    "built": "I built this site with AI too.",
+    "built": "Built by Fer Soliz.",
     "clientAccess": "Client portal"
   },
   "toast": {
