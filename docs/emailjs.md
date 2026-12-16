@@ -19,9 +19,15 @@ de EmailJS y **no se despliega automáticamente desde este repo**.
    del editor puede no tener todas las variables de producción.
 
 Variables que envía `src/lib/portal/notify.ts`: `title`, `from_name`,
-`from_email`, `message`, además de los alias `name` y `email` para
-compatibilidad con la plantilla anterior. En links anónimos de cuestionario
-puede no existir `from_email`; el link al panel sigue funcionando.
+`from_email`, `contact_email` (texto legible aun cuando no hay dirección) y
+`message`, además de los alias `name` y `email` para compatibilidad con la
+plantilla anterior. En links anónimos de cuestionario puede no existir
+`from_email`; el link al panel sigue funcionando.
+
+**Destinatario:** `To Email` está fijo en el buzón de Fer. Son avisos internos
+para quien administra el portfolio, no correos destinados al visitante o al
+cliente. Si la pestaña **Auto-Reply** estuviera activada, es un envío separado:
+revisarla antes de asumir que ningún cliente recibe correo.
 
 Los leads se guardan antes del aviso. EmailJS es un canal secundario: si
 caduca su OAuth o se agota la cuota, revisar `/admin` → **Pedidos**.

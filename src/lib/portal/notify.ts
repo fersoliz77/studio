@@ -19,6 +19,7 @@ export async function notifyFer(subject: string, fromName: string, fromEmail: st
         email: fromEmail,
         from_name: fromName,
         from_email: fromEmail,
+        contact_email: fromEmail || 'No disponible (enlace privado)',
         message: body,
       },
       { publicKey: 'UN9L4rz3vc2mZfQaX' },
