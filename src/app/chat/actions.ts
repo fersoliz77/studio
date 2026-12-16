@@ -66,6 +66,14 @@ export async function chatWithPortfolioAssistant(
   history: Array<{ role: 'user' | 'model'; content: string }>,
   lang: string
 ): Promise<ChatOutput> {
+  // Server Actions son endpoints públicos: limitar el tamaño antes de gastar tokens.
+  if (typeof message !== 'string' || !message.trim() || message.length > 2000 ||
+      !Array.isArray(history) || history.length > 12 ||
+      history.some((m) => !m || !['user', 'model'].includes(m.role) ||
+        typeof m.content !== 'string' || m.content.length > 2000) ||
+      !['es', 'en'].includes(lang)) {
+    throw new Error('Invalid chat request');
+  }
   const portfolioContext = getPortfolioContext(lang);
 
   // Check if the context failed to load and return a helpful message
@@ -86,6 +94,7 @@ export async function chatWithPortfolioAssistant(
 
   const result = await generateText({
     model: google('gemini-2.5-flash'),
+    maxOutputTokens: 400,
     system: systemInstruction,
     messages: [
       ...history.map((m) => ({ role: (m.role === 'model' ? 'assistant' : 'user') as 'assistant' | 'user', content: m.content })),

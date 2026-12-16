@@ -12,6 +12,9 @@
 
 # testing
 /coverage
+/.playwright-cli/
+/playwright-report/
+/test-results/
 
 # next.js
 /.next/
@@ -23,6 +26,12 @@
 # misc
 .DS_Store
 *.pem
+*.key
+*.p12
+*.pfx
+*service-account*.json
+*serviceAccount*.json
+*credentials*.json
 
 # debug
 npm-debug.log*
@@ -31,7 +40,7 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # vercel
-.vercel
+/.vercel/
 
 # typescript
 *.tsbuildinfo
@@ -43,8 +52,7 @@ next-env.d.ts
 # firebase
 firebase-debug.log
 firestore-debug.log
+ui-debug.log
+/.firebase/
 # reglas generadas con los correos de admin
 firestore.rules
-firebase-debug.log
-firestore-debug.log
-ui-debug.log

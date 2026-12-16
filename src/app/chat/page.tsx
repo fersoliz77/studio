@@ -56,7 +56,7 @@ export default function ChatPage() {
         </motion.div>
       </main>
       <footer className="py-6 text-center text-muted-foreground"> {/* Add footer */}
-        <p>&copy; {new Date().getFullYear()} Fer Soliz. {t('footer.copyright')}</p>
+        <p>&copy; {new Date().getFullYear()} Fer Soliz. {t('footer.built')}</p>
       </footer>
     </div>
   );

@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Portal de clientes de fersoliz.vercel.app
+// Portal de clientes de www.fersoliz.dev
 //
 // - Admin: los correos verificados de ADMIN_EMAILS (en .env.local, que no se sube al repo).
 //   scripts/build-rules.mjs genera firestore.rules desde esta plantilla antes de desplegar.

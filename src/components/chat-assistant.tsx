@@ -37,7 +37,7 @@ export function ChatAssistant({ lang }: ChatAssistantProps) {
   useEffect(scrollToBottom, [messages]);
 
   const handleSendMessage = async () => {
-    if (inputMessage.trim() === '') return;
+    if (inputMessage.trim() === '' || isLoading) return;
 
     const newUserMessage: Message = { role: 'user', content: inputMessage };
     setMessages((prevMessages) => [...prevMessages, newUserMessage]);
@@ -45,7 +45,7 @@ export function ChatAssistant({ lang }: ChatAssistantProps) {
     setIsLoading(true);
 
     try {
-      const historyForAI = messages.slice(1); // Exclude initial greeting from history sent to AI
+      const historyForAI = messages.slice(-12); // Contexto reciente, sin el saludo inicial.
       const response = await chatWithPortfolioAssistant(
         newUserMessage.content,
         historyForAI,
@@ -116,12 +116,13 @@ export function ChatAssistant({ lang }: ChatAssistantProps) {
         <Input
           placeholder={t('chat.inputPlaceholder')}
           value={inputMessage}
+          maxLength={2000}
           onChange={(e) => setInputMessage(e.target.value)}
           onKeyPress={handleKeyPress}
           className="flex-1 mr-2"
           disabled={isLoading}
         />
-        <Button onClick={handleSendMessage} disabled={isLoading}>
+        <Button onClick={handleSendMessage} disabled={isLoading || !inputMessage.trim()}>
           <FaPaperPlane className="mr-2" /> {t('chat.sendButton')}
         </Button>
       </div>
