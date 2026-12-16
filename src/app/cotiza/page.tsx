@@ -95,7 +95,7 @@ export default function CotizaPage() {
         [
           ...WIZARD.map((s) => `${s.es}\n   → ${wizardLabel(s.id, vals[s.id])}`),
           details.trim() ? `\nDetalle:\n${details.trim()}` : '',
-          '\nVer en: https://fersoliz.vercel.app/admin',
+          '\nVer en: https://www.fersoliz.dev/admin',
         ].join('\n'),
       );
       setDone(true);

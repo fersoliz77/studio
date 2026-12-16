@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 
-const SITE_URL = 'https://fersoliz.vercel.app';
+const SITE_URL = 'https://www.fersoliz.dev';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [

@@ -7,7 +7,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { getServerTranslation, resolveLang } from '@/i18n';
 import { defaultNS } from '@/i18n/config';
 
-const SITE_URL = 'https://fersoliz.vercel.app';
+const SITE_URL = 'https://www.fersoliz.dev';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

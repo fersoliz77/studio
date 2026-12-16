@@ -1,4 +1,4 @@
-# fersoliz.vercel.app
+# www.fersoliz.dev
 
 Portfolio personal de Fer Soliz: productos publicados construidos con IA.
 

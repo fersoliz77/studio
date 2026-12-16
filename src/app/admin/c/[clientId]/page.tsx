@@ -60,7 +60,7 @@ function ClientView({ clientId }: { clientId: string }) {
           <p className="mt-2 text-sm text-muted-foreground">Nadie todavía. Agrega correos en “Editar”.</p>
         )}
         <p className="mt-3 text-xs text-muted-foreground">
-          Para invitar: mándales el link <span className="font-mono">fersoliz.vercel.app/portal</span>; entran con Google o crean su cuenta con ese correo.
+          Para invitar: mándales el link <span className="font-mono">www.fersoliz.dev/portal</span>; entran con Google o crean su cuenta con ese correo.
         </p>
       </div>
 

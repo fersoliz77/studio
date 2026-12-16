@@ -4,4 +4,4 @@ Disallow: /portal
 Disallow: /admin
 Disallow: /r/
 
-Sitemap: https://fersoliz.vercel.app/sitemap.xml
+Sitemap: https://www.fersoliz.dev/sitemap.xml

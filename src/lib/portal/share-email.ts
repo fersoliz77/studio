@@ -42,7 +42,7 @@ export function shareEmail({ name, projectName, title, url, questions, sections 
     '',
     'Fer Soliz',
     'Desarrollo de producto',
-    'https://fersoliz.vercel.app',
+    'https://www.fersoliz.dev',
   ].join('\n');
   return { subject, body };
 }
