@@ -45,6 +45,10 @@ de arriba describe la versión anterior a este cambio.
    entrada, spam e historial de EmailJS). Contacto y cotización vuelven a
    enviar aviso **después** de guardar el lead; fallar el aviso no pierde el
    pedido. Revisar `/admin` como fuente de verdad.
+   Tras desplegar `f93b568`, se envió un contacto desde la web publicada:
+   Firestore guardó exactamente un lead `new` y EmailJS respondió HTTP 200
+   en la misma sesión, sin errores en consola. Se eliminó el lead de prueba;
+   el correo de prueba puede permanecer en la bandeja de entrada.
 2. **Dependencias:** `npm audit --omit=dev` aún reporta 15 hallazgos
    (0 críticos, 8 altos, 6 moderados, 1 bajo) después de `npm audit fix`.
    Se aplicaron las actualizaciones compatibles, incluida Next.js 15.5.31.
