@@ -30,12 +30,14 @@ const fmt = (l: Lead) =>
 function LeadCard({ lead, onCreateClient }: { lead: Lead; onCreateClient: (l: Lead) => void }) {
   const { db } = firebase();
   const st = LEAD_STATUS[lead.status] || LEAD_STATUS.new;
+  const isContact = !lead.answers || Object.keys(lead.answers).length === 0;
   return (
     <article className="rounded-2xl border bg-card p-5 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-headline text-lg font-semibold">{lead.name}</h3>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{isContact ? 'Contacto' : 'Cotización'}</span>
             {lead.company && <span className="text-sm text-muted-foreground">· {lead.company}</span>}
             <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', st.cls)}>{st.label}</span>
           </div>
@@ -49,14 +51,14 @@ function LeadCard({ lead, onCreateClient }: { lead: Lead; onCreateClient: (l: Le
           </SelectContent>
         </Select>
       </div>
-      <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+      {!isContact && <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
         {WIZARD.map((s) => (
           <div key={s.id}>
             <dt className="text-xs text-muted-foreground">{s.es}</dt>
             <dd className="font-medium">{wizardLabel(s.id, lead.answers?.[s.id]) || '—'}</dd>
           </div>
         ))}
-      </dl>
+      </dl>}
       {lead.details && <p className="mt-4 rounded-xl bg-muted/50 p-3 text-sm whitespace-pre-line">{lead.details}</p>}
       <div className="mt-4 flex flex-wrap gap-2">
         <Button size="sm" variant="outline" asChild className="gap-1.5">
@@ -103,7 +105,7 @@ function Dashboard() {
         <TabsList>
           <TabsTrigger value="clients" className="gap-2"><Users className="h-4 w-4" />Clientes <span className="tabular-nums opacity-60">{clients.data.length}</span></TabsTrigger>
           <TabsTrigger value="leads" className="gap-2">
-            <Inbox className="h-4 w-4" />Cotizaciones
+            <Inbox className="h-4 w-4" />Pedidos
             {newLeads > 0 && <span className="rounded-full bg-amber-500 px-1.5 text-[11px] font-bold text-white">{newLeads}</span>}
           </TabsTrigger>
         </TabsList>
@@ -135,7 +137,7 @@ function Dashboard() {
 
         <TabsContent value="leads" className="mt-6 space-y-4">
           {leads.loading ? <PageLoading /> : !leads.data.length ? (
-            <EmptyState title="Sin pedidos de cotización" text="Llegan desde /cotiza. Te aviso también por correo." />
+            <EmptyState title="Sin pedidos" text="Los mensajes de contacto y las cotizaciones aparecen aquí. Revisa esta bandeja: no se envían avisos por correo." />
           ) : (
             [...leads.data].sort(byNewest).map((l) => (
               <LeadCard key={l.id} lead={l} onCreateClient={(lead) => setDialog({ open: true, prefill: { name: lead.name, company: lead.company, emails: [lead.email] } })} />

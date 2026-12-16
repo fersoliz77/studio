@@ -185,6 +185,10 @@ test('leads: cualquiera crea uno válido; solo el admin los lee', async () => {
     details: 'Hola', lang: 'es', createdAt: serverTimestamp(), status: 'new',
   };
   await assertSucceeds(setDoc(doc(anon(), 'leads/l1'), lead));
+  await assertSucceeds(setDoc(doc(anon(), 'leads/contact'), {
+    name: 'Contacto', email: 'contacto@x.com', answers: {}, details: 'Consulta',
+    lang: 'es', createdAt: serverTimestamp(), status: 'new',
+  }));
   await assertFails(setDoc(doc(anon(), 'leads/l2'), { ...lead, status: 'won' }));
   await assertFails(setDoc(doc(anon(), 'leads/l3'), { ...lead, email: 'no-es-correo' }));
   await assertFails(setDoc(doc(anon(), 'leads/l4'), { ...lead, admin: true }));

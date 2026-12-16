@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import emailjs from '@emailjs/browser';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
@@ -10,9 +10,10 @@ import Image from 'next/image';
 import { FaEnvelope, FaPaperPlane, FaWhatsapp } from 'react-icons/fa';
 import { useToast } from "@/hooks/use-toast";
 import { RevealWords } from "./fx";
+import { firebase } from '@/lib/firebase';
 
 export function Contact() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const form = useRef<HTMLFormElement>(null);
   const [isSending, setIsSending] = useState(false);
@@ -20,7 +21,7 @@ export function Contact() {
   // desde que se abre la página y un envío por minuto desde el mismo navegador.
   const openedAt = useRef(Date.now());
 
-  const sendEmail = (e: React.FormEvent<HTMLFormElement>) => {
+  const sendEmail = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!form.current) return;
     const data = new FormData(form.current);
@@ -39,33 +40,25 @@ export function Contact() {
     }
 
     setIsSending(true);
-    emailjs.send(
-      'service_gmp5tx2',
-      'template_gjpugf9',
-      {
-        from_name: String(data.get('from_name') ?? ''),
-        from_email: String(data.get('from_email') ?? ''),
-        message: String(data.get('message') ?? ''),
-      },
-      { publicKey: 'UN9L4rz3vc2mZfQaX' },
-    )
-        .then(() => {
-            localStorage.setItem('contact:lastSent', String(Date.now()));
-            toast({
-              title: t('toast.contactSuccess.title'),
-              description: t('toast.contactSuccess.description'),
-            });
-            if (form.current) form.current.reset();
-        }, (error) => {
-            console.error('contact form', error?.text ?? error);
-            toast({
-              title: t('toast.contactError.title'),
-              description: t('toast.contactError.description'),
-              variant: "destructive",
-            });
-        }).finally(() => {
-          setIsSending(false);
-        });
+    try {
+      await addDoc(collection(firebase().db, 'leads'), {
+        name: String(data.get('from_name') ?? '').trim().slice(0, 120),
+        email: String(data.get('from_email') ?? '').trim().slice(0, 200),
+        details: String(data.get('message') ?? '').trim().slice(0, 4000),
+        answers: {},
+        lang: i18n.language.startsWith('es') ? 'es' : 'en',
+        createdAt: serverTimestamp(),
+        status: 'new',
+      });
+      localStorage.setItem('contact:lastSent', String(Date.now()));
+      toast({ title: t('toast.contactSuccess.title'), description: t('toast.contactSuccess.description') });
+      form.current?.reset();
+    } catch (error) {
+      console.error('contact form', error);
+      toast({ title: t('toast.contactError.title'), description: t('toast.contactError.description'), variant: 'destructive' });
+    } finally {
+      setIsSending(false);
+    }
   };
 
   const containerVariants = {
@@ -141,9 +134,9 @@ export function Contact() {
                   <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
                     <label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label>
                   </div>
-                  <Input name="from_name" aria-label={t('contact.namePlaceholder')} placeholder={t('contact.namePlaceholder')} required />
-                  <Input type="email" name="from_email" aria-label={t('contact.emailPlaceholder')} placeholder={t('contact.emailPlaceholder')} required />
-                  <Textarea name="message" aria-label={t('contact.messagePlaceholder')} placeholder={t('contact.messagePlaceholder')} rows={6} required />
+                  <Input name="from_name" aria-label={t('contact.namePlaceholder')} placeholder={t('contact.namePlaceholder')} maxLength={120} required />
+                  <Input type="email" name="from_email" aria-label={t('contact.emailPlaceholder')} placeholder={t('contact.emailPlaceholder')} maxLength={200} required />
+                  <Textarea name="message" aria-label={t('contact.messagePlaceholder')} placeholder={t('contact.messagePlaceholder')} rows={6} maxLength={4000} required />
                   <Button type="submit" size="lg" className="w-full" disabled={isSending}>
                     <FaPaperPlane className="mr-2 h-4 w-4" /> {isSending ? t('contact.sendingMessage') : t('contact.sendMessage')}
                   </Button>

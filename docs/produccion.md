@@ -20,15 +20,27 @@ suposiciones; no contiene credenciales ni datos privados.
 
 ## Acciones pendientes / riesgos
 
-1. **EmailJS — bloqueante para contacto y avisos de cotización.**
+### Cambio posterior: bandeja duradera de contactos
+
+El formulario de contacto ya no depende de EmailJS: guarda un lead validado
+por reglas de Firestore y solo muestra éxito cuando la escritura termina.
+`/admin` → **Pedidos** distingue contacto de cotización; ambos quedan
+visibles con estado `Nuevo`. Cotizaciones ya usaban esa misma persistencia.
+Es imprescindible revisar esta bandeja regularmente: **no hay aviso automático
+por correo para contactos ni cotizaciones**. Los avisos EmailJS de presupuestos
+y cuestionarios del portal aún dependen del servicio Gmail; la falla del 412
+afecta esos avisos también, aunque el dato se guarda en Firestore.
+La comprobación de la nueva versión en producción debe registrarse después del
+despliegue; la tabla de arriba describe la versión anterior a este cambio.
+
+1. **EmailJS — pendiente para avisos del portal, no para guardar contactos.**
    En el dashboard de EmailJS, abrir el servicio Gmail `service_gmp5tx2`,
    reconectar la cuenta Gmail (revocar y volver a autorizar si hace falta)
-   y enviar un email de prueba. Después probar el formulario público de
-   contacto y confirmar la llegada al buzón, y enviar una cotización de prueba
-   para confirmar el aviso. El `template_gjpugf9` y el servicio deben seguir
+   y enviar un email de prueba. Después probar el aviso de presupuesto y de
+   cuestionario del portal. El `template_gjpugf9` y el servicio deben seguir
    activos. No se puede reparar una concesión OAuth caducada solo desde el repo.
-   Hasta entonces, las cotizaciones se guardan pero **no notifican por correo**;
-   revisar `/admin` manualmente. El formulario de contacto muestra error.
+   Hasta entonces revisar `/admin` manualmente; los mensajes y las cotizaciones
+   allí se guardan sin usar EmailJS.
 2. **Dependencias:** `npm audit --omit=dev` aún reporta 15 hallazgos
    (0 críticos, 8 altos, 6 moderados, 1 bajo) después de `npm audit fix`.
    Se aplicaron las actualizaciones compatibles, incluida Next.js 15.5.31.
