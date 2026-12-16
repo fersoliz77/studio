@@ -13,7 +13,14 @@ export async function notifyFer(subject: string, fromName: string, fromEmail: st
     await emailjs.send(
       'service_gmp5tx2',
       'template_gjpugf9',
-      { from_name: fromName, from_email: fromEmail, message: `${subject}\n\n${body}` },
+      {
+        title: subject,
+        name: fromName,
+        email: fromEmail,
+        from_name: fromName,
+        from_email: fromEmail,
+        message: body,
+      },
       { publicKey: 'UN9L4rz3vc2mZfQaX' },
     );
   } catch (e) {

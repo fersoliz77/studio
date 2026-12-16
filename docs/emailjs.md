@@ -1,0 +1,27 @@
+# Plantilla de avisos en EmailJS
+
+El servicio Gmail es `service_gmp5tx2` y la plantilla usada por contacto,
+cotizaciones y portal es `template_gjpugf9`. La plantilla vive en el dashboard
+de EmailJS y **no se despliega automáticamente desde este repo**.
+
+1. En **Email Templates → Contact Us → Content**, cambiar **Subject** a
+   `Fer Soliz · {{title}}`.
+2. Entrar a **Edit Content** y reemplazar el HTML por el contenido de
+   [`emailjs-template.html`](emailjs-template.html). Conservar dobles llaves
+   (`{{message}}`), no triples; el contenido aportado por visitantes debe
+   escaparse como texto.
+3. En el panel derecho, conservar **To Email** como el buzón del dueño.
+   Cambiar **From Name** a `Fer Soliz · Portfolio` y **Reply To** a
+   `{{from_email}}` (antes estaba `{{email}}`, que no se enviaba).
+   Dejar marcada **Use Default Email Address**.
+4. Guardar y usar **Test It**. Después enviar un contacto real desde el sitio
+   y verificar asunto, destinatario, contenido y botón; el envío de prueba
+   del editor puede no tener todas las variables de producción.
+
+Variables que envía `src/lib/portal/notify.ts`: `title`, `from_name`,
+`from_email`, `message`, además de los alias `name` y `email` para
+compatibilidad con la plantilla anterior. En links anónimos de cuestionario
+puede no existir `from_email`; el link al panel sigue funcionando.
+
+Los leads se guardan antes del aviso. EmailJS es un canal secundario: si
+caduca su OAuth o se agota la cuota, revisar `/admin` → **Pedidos**.
