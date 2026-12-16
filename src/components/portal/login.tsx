@@ -10,7 +10,6 @@ import {
   sendPasswordResetEmail,
   updateProfile,
 } from 'firebase/auth';
-import { FaGoogle } from 'react-icons/fa';
 import { MailCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -89,8 +88,20 @@ export function LoginCard({ title, lead }: { title?: string; lead?: string }) {
 
         {mode !== 'reset' && (
           <>
-            <Button type="button" variant="outline" size="lg" className="mt-7 w-full gap-2.5" onClick={google} disabled={busy}>
-              <FaGoogle className="h-4 w-4" />
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="mt-7 w-full gap-3 border-[#dadce0] bg-white font-medium text-[#1f1f1f] shadow-none hover:bg-[#f8fafd] hover:text-[#1f1f1f] focus-visible:ring-[#4285f4]"
+              onClick={google}
+              disabled={busy}
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                <path fill="#4285F4" d="M21.35 11.1H12v3.8h5.35c-.23 1.23-.93 2.27-1.98 2.97v2.46h3.2c1.87-1.72 2.95-4.25 2.95-7.23 0-.7-.06-1.37-.17-2z" />
+                <path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.61-2.45l-3.2-2.46c-.9.6-2.05.96-3.41.96-2.62 0-4.84-1.77-5.63-4.14H3.08v2.54A10 10 0 0 0 12 22z" />
+                <path fill="#FBBC05" d="M6.37 13.91A6 6 0 0 1 6.05 12c0-.66.11-1.3.32-1.91V7.55H3.08A10 10 0 0 0 2 12c0 1.61.39 3.13 1.08 4.45l3.29-2.54z" />
+                <path fill="#EA4335" d="M12 5.95c1.47 0 2.79.51 3.82 1.51l2.87-2.87C16.96 2.98 14.7 2 12 2a10 10 0 0 0-8.92 5.55l3.29 2.54C7.16 7.72 9.38 5.95 12 5.95z" />
+              </svg>
               {t('google')}
             </Button>
             <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
