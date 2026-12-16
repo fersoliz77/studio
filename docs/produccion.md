@@ -30,8 +30,12 @@ Es imprescindible revisar esta bandeja regularmente: **no hay aviso automático
 por correo para contactos ni cotizaciones**. Los avisos EmailJS de presupuestos
 y cuestionarios del portal aún dependen del servicio Gmail; la falla del 412
 afecta esos avisos también, aunque el dato se guarda en Firestore.
-La comprobación de la nueva versión en producción debe registrarse después del
-despliegue; la tabla de arriba describe la versión anterior a este cambio.
+**Comprobación de la nueva versión:** Vercel informó despliegue exitoso del
+commit `575cae4`. En `https://www.fersoliz.dev/#contact` se envió un mensaje
+de prueba, el formulario se vació tras confirmar la escritura y la consulta
+administrativa a Firestore encontró exactamente un lead `new` con `answers`
+vacío. Se eliminó ese registro de prueba después de verificarlo. La tabla
+de arriba describe la versión anterior a este cambio.
 
 1. **EmailJS — pendiente para avisos del portal, no para guardar contactos.**
    En el dashboard de EmailJS, abrir el servicio Gmail `service_gmp5tx2`,
