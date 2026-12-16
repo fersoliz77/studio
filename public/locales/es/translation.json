@@ -11,35 +11,21 @@
     "quote": "Cotizar"
   },
   "hero": {
-    "eyebrow": "Founder · Buenos Aires, Argentina",
-    "titleStart": "Construyo",
-    "titleHighlight": "productos",
-    "titleEnd": "que funcionan.",
-    "description": "No son demos ni maquetas: son productos publicados que puedes abrir y usar hoy. Delivery, software para restaurantes, educación, una app de barrio y una radio.",
-    "secondary": "Me encargo de todo el recorrido: producto, diseño, código, lanzamiento y operación.",
+    "eyebrow": "Forward Deployed Engineer · Buenos Aires",
+    "titleStart": "Del problema al",
+    "titleHighlight": "producto",
+    "titleEnd": "en producción.",
+    "description": "Diseño y desarrollo apps, plataformas y software a medida para negocios, empresas y emprendedores.",
+    "secondary": "De la idea al lanzamiento, las integraciones y la operación diaria.",
     "ctaProducts": "Ver los productos",
     "ctaContact": "Escríbeme por WhatsApp",
     "showcaseHint": "Toca un producto para verlo",
-    "showcaseOpen": "Ver detalles",
-    "stats": [
-      {
-        "value": "5",
-        "label": "productos publicados"
-      },
-      {
-        "value": "3",
-        "label": "plataformas: web, Android y Windows"
-      },
-      {
-        "value": "+2,800",
-        "label": "pruebas automáticas"
-      }
-    ]
+    "showcaseOpen": "Ver detalles"
   },
   "products": {
     "eyebrow": "Productos",
     "title": "Lo que construí y ya está en línea",
-    "description": "Productos reales, no maquetas: ábrelos y pruébalos tú mismo.",
+    "description": "Explora cada proyecto, cómo funciona y el problema que resuelve.",
     "problemLabel": "El problema",
     "builtLabel": "Qué construí",
     "visit": "Abrir el sitio",
@@ -208,14 +194,14 @@
     "toolsDescription": "Agrupadas por área. Cada una indica en cuántos de mis productos se usa: no son porcentajes inventados, es lo que está publicado.",
     "skillsIn_one": "En {{count}} producto",
     "skillsIn_other": "En {{count}} productos",
-    "skillsInAll": "En los 5 productos"
+    "skillsInAll": "En todos mis productos"
   },
   "contact": {
     "eyebrow": "Contacto",
     "title": "¿Tienes un producto por construir?",
     "description": "Si tienes una idea, un negocio que necesita su propio software o un producto que hay que sacar adelante, hablemos.",
     "aboutName": "Fer Soliz",
-    "aboutRole": "Founder y desarrollador de productos",
+    "aboutRole": "Forward Deployed Engineer y founder",
     "aboutText": "Empecé construyendo para mi barrio y hoy hago productos para negocios, restaurantes y alumnos. Me muevo entre producto, diseño y código para que las cosas lleguen a usarse.",
     "whatsapp": "WhatsApp",
     "emailTitle": "Correo",

@@ -11,35 +11,21 @@
     "quote": "Get a quote"
   },
   "hero": {
-    "eyebrow": "Founder · Buenos Aires, Argentina",
-    "titleStart": "I build",
-    "titleHighlight": "products",
-    "titleEnd": "people use.",
-    "description": "Not demos or mockups: shipped products you can open and use today. Delivery, restaurant software, education, a neighborhood app and a radio station.",
-    "secondary": "I own the whole path: product, design, code, launch and operations.",
+    "eyebrow": "Forward Deployed Engineer · Buenos Aires",
+    "titleStart": "From the problem",
+    "titleHighlight": "to a product",
+    "titleEnd": "in production.",
+    "description": "I design and build apps, platforms, and custom software for businesses and entrepreneurs.",
+    "secondary": "From idea to launch, integrations, and day-to-day operations.",
     "ctaProducts": "See the products",
     "ctaContact": "Message me on WhatsApp",
-    "stats": [
-      {
-        "value": "5",
-        "label": "shipped products"
-      },
-      {
-        "value": "3",
-        "label": "platforms: web, Android and Windows"
-      },
-      {
-        "value": "2,800+",
-        "label": "automated tests"
-      }
-    ],
     "showcaseHint": "Tap a product to preview it",
     "showcaseOpen": "See details"
   },
   "products": {
     "eyebrow": "Products",
     "title": "What I built, and it's live",
-    "description": "Real products, not mockups: open them and try them yourself.",
+    "description": "Explore each project, how it works, and the problem it solves.",
     "problemLabel": "The problem",
     "builtLabel": "What I built",
     "visit": "Open the site",
@@ -208,14 +194,14 @@
     "toolsDescription": "Grouped by area. Each one shows how many of my products use it: no made-up percentages, just what's shipped.",
     "skillsIn_one": "In {{count}} product",
     "skillsIn_other": "In {{count}} products",
-    "skillsInAll": "In all 5 products"
+    "skillsInAll": "Across all my products"
   },
   "contact": {
     "eyebrow": "Contact",
     "title": "Got a product to build?",
     "description": "If you have an idea, a business that needs its own software or a product that needs to get shipped, let's talk.",
     "aboutName": "Fer Soliz",
-    "aboutRole": "Founder and product builder",
+    "aboutRole": "Forward Deployed Engineer and founder",
     "aboutText": "I started building for my own neighborhood and now I make products for merchants, restaurants and students. I move between product, design and code so things actually get used.",
     "whatsapp": "WhatsApp",
     "emailTitle": "Email",

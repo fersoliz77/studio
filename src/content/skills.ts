@@ -1,7 +1,7 @@
 // Catálogo de habilidades y herramientas, agrupadas por categoría.
 // Incluye todo lo que tenía la versión anterior del portfolio, más lo que usan los productos.
 // `products`: en qué productos se usa (solo lo verificado en sus repos). Sin productos = experiencia,
-// pero no forma parte de ninguno de los 5 productos publicados.
+// pero no forma parte de los productos publicados.
 import type { IconType } from 'react-icons';
 import {
   SiAndroid, SiAngular, SiAnthropic, SiClaude, SiCss3, SiDart, SiElectron, SiEthereum, SiFirebase,

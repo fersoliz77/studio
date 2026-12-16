@@ -12,13 +12,13 @@ const SITE_URL = 'https://www.fersoliz.dev';
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   alternates: { canonical: '/' },
-  title: 'Fer Soliz · Productos que funcionan',
+  title: 'Fer Soliz · Forward Deployed Engineer',
   description:
-    'Fly Delivery, GetBackplate, Vibe Studio, Bajo Flores y FM Bajo Flores 88.1: cinco productos publicados y en uso. De la idea al lanzamiento y la operación.',
-  keywords: ['Fer Soliz', 'productos con IA', 'AI product builder', 'founder', 'Next.js', 'Flutter', 'Buenos Aires'],
+    'Diseño y desarrollo apps, plataformas y software a medida para negocios, empresas y emprendedores. De la idea al lanzamiento.',
+  keywords: ['Fer Soliz', 'Forward Deployed Engineer', 'ingeniería de producto', 'integraciones', 'Next.js', 'Flutter', 'Buenos Aires'],
   openGraph: {
-    title: 'Fer Soliz · Productos que funcionan',
-    description: 'Cinco productos publicados y en uso: delivery, software para restaurantes, educación, una app de barrio y una radio.',
+    title: 'Fer Soliz · Forward Deployed Engineer',
+    description: 'Apps, plataformas y software a medida para negocios, empresas y emprendedores. De la idea al lanzamiento.',
     type: 'website',
     url: SITE_URL,
     siteName: 'Fer Soliz',

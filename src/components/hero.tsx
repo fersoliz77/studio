@@ -9,9 +9,6 @@ import { ArrowDown, ArrowRight } from 'lucide-react';
 import { products } from '@/content/products';
 import { cn } from "@/lib/utils";
 import { PhoneMockup } from "./phone-mockup";
-import { CountUp } from "./fx";
-
-interface Stat { value: string; label: string }
 
 const ROTATE_MS = 5000;
 
@@ -158,7 +155,6 @@ function ProductShowcase() {
 export function Hero() {
   const { t } = useTranslation();
   const reduce = useReducedMotion();
-  const stats = t('hero.stats', { returnObjects: true }) as Stat[];
 
   // Al bajar: el texto sube y se desvanece; la vitrina baja un poco más lento (profundidad).
   const sectionRef = useRef<HTMLElement>(null);
@@ -243,17 +239,6 @@ export function Hero() {
           </motion.div>
         </div>
 
-        {Array.isArray(stats) && (
-          <motion.dl {...fadeUp(0.32)} className="relative z-10 mt-20 md:mt-28 grid grid-cols-3 gap-px overflow-hidden rounded-2xl border bg-border">
-            {stats.map((s) => (
-              <div key={s.label} className="bg-card/80 px-3 py-4 sm:px-6 sm:py-5 backdrop-blur">
-                <dt className="sr-only">{s.label}</dt>
-                <dd className="font-headline text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight tabular-nums"><CountUp value={s.value} /></dd>
-                <dd className="mt-1 text-xs sm:text-sm leading-snug text-muted-foreground">{s.label}</dd>
-              </div>
-            ))}
-          </motion.dl>
-        )}
       </div>
     </section>
   );
