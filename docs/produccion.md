@@ -27,9 +27,9 @@ por reglas de Firestore y solo muestra éxito cuando la escritura termina.
 `/admin` → **Pedidos** distingue contacto de cotización; ambos quedan
 visibles con estado `Nuevo`. Cotizaciones ya usaban esa misma persistencia.
 Es imprescindible revisar esta bandeja regularmente: **no hay aviso automático
-por correo para contactos ni cotizaciones**. Los avisos EmailJS de presupuestos
-y cuestionarios del portal aún dependen del servicio Gmail; la falla del 412
-afecta esos avisos también, aunque el dato se guarda en Firestore.
+por correo garantizado**. Los avisos EmailJS de presupuestos y cuestionarios
+del portal dependen del servicio Gmail, aunque los datos se guardan en
+Firestore si falla el aviso.
 **Comprobación de la nueva versión:** Vercel informó despliegue exitoso del
 commit `575cae4`. En `https://www.fersoliz.dev/#contact` se envió un mensaje
 de prueba, el formulario se vació tras confirmar la escritura y la consulta
@@ -37,14 +37,14 @@ administrativa a Firestore encontró exactamente un lead `new` con `answers`
 vacío. Se eliminó ese registro de prueba después de verificarlo. La tabla
 de arriba describe la versión anterior a este cambio.
 
-1. **EmailJS — pendiente para avisos del portal, no para guardar contactos.**
-   En el dashboard de EmailJS, abrir el servicio Gmail `service_gmp5tx2`,
-   reconectar la cuenta Gmail (revocar y volver a autorizar si hace falta)
-   y enviar un email de prueba. Después probar el aviso de presupuesto y de
-   cuestionario del portal. El `template_gjpugf9` y el servicio deben seguir
-   activos. No se puede reparar una concesión OAuth caducada solo desde el repo.
-   Hasta entonces revisar `/admin` manualmente; los mensajes y las cotizaciones
-   allí se guardan sin usar EmailJS.
+1. **EmailJS — reconectado, entrega final no confirmada.** La cuenta dueña
+   reautorizó Gmail en el dashboard. Una petición real desde
+   `www.fersoliz.dev/portal` al servicio `service_gmp5tx2` y plantilla
+   `template_gjpugf9` respondió HTTP 200 / `OK`. Esto confirma aceptación por
+   EmailJS, no prueba por sí solo que el mensaje aparezca en el buzón (revisar
+   entrada, spam e historial de EmailJS). Contacto y cotización vuelven a
+   enviar aviso **después** de guardar el lead; fallar el aviso no pierde el
+   pedido. Revisar `/admin` como fuente de verdad.
 2. **Dependencias:** `npm audit --omit=dev` aún reporta 15 hallazgos
    (0 críticos, 8 altos, 6 moderados, 1 bajo) después de `npm audit fix`.
    Se aplicaron las actualizaciones compatibles, incluida Next.js 15.5.31.

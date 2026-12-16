@@ -11,6 +11,7 @@ import { FaEnvelope, FaPaperPlane, FaWhatsapp } from 'react-icons/fa';
 import { useToast } from "@/hooks/use-toast";
 import { RevealWords } from "./fx";
 import { firebase } from '@/lib/firebase';
+import { notifyFer } from '@/lib/portal/notify';
 
 export function Contact() {
   const { t, i18n } = useTranslation();
@@ -50,6 +51,12 @@ export function Contact() {
         createdAt: serverTimestamp(),
         status: 'new',
       });
+      await notifyFer(
+        'Nuevo mensaje de contacto',
+        String(data.get('from_name') ?? '').trim(),
+        String(data.get('from_email') ?? '').trim(),
+        `${String(data.get('message') ?? '').trim()}\n\nVer en: https://www.fersoliz.dev/admin`,
+      );
       localStorage.setItem('contact:lastSent', String(Date.now()));
       toast({ title: t('toast.contactSuccess.title'), description: t('toast.contactSuccess.description') });
       form.current?.reset();

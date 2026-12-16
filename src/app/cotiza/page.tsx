@@ -13,7 +13,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { firebase } from '@/lib/firebase';
 import { usePortalT } from '@/lib/portal/i18n';
-import { WIZARD } from '@/lib/portal/quote-wizard';
+import { notifyFer } from '@/lib/portal/notify';
+import { WIZARD, wizardLabel } from '@/lib/portal/quote-wizard';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 
@@ -87,6 +88,16 @@ export default function CotizaPage() {
         createdAt: serverTimestamp(),
         status: 'new',
       });
+      await notifyFer(
+        `Nueva cotización: ${company.trim() || name.trim()}`,
+        name.trim(),
+        email.trim(),
+        [
+          ...WIZARD.map((s) => `${s.es}\n   → ${wizardLabel(s.id, vals[s.id])}`),
+          details.trim() ? `\nDetalle:\n${details.trim()}` : '',
+          '\nVer en: https://www.fersoliz.dev/admin',
+        ].join('\n'),
+      );
       setDone(true);
     } catch {
       setError(t('qError'));

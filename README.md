@@ -5,7 +5,7 @@ Portfolio personal de Fer Soliz: productos publicados construidos con IA.
 - Next.js 15 (App Router), React 18, Tailwind, shadcn/ui, framer-motion.
 - Idiomas: inglés y español con i18next. El idioma sale de la cookie `i18next` (interruptor) o del navegador.
 - Asistente en `/chat` con el AI SDK (Google).
-- Contacto y cotizaciones guardados en Firestore (`/admin` → Pedidos), con campo trampa, tiempo mínimo y límite local de contacto.
+- Contacto y cotizaciones guardados en Firestore (`/admin` → Pedidos), con avisos por EmailJS como canal secundario. El pedido persiste aunque falle el correo.
 - Desplegado en Vercel.
 
 ```bash

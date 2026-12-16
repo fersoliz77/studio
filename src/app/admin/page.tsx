@@ -137,7 +137,7 @@ function Dashboard() {
 
         <TabsContent value="leads" className="mt-6 space-y-4">
           {leads.loading ? <PageLoading /> : !leads.data.length ? (
-            <EmptyState title="Sin pedidos" text="Los mensajes de contacto y las cotizaciones aparecen aquí. Revisa esta bandeja: no se envían avisos por correo." />
+            <EmptyState title="Sin pedidos" text="Los mensajes de contacto y las cotizaciones aparecen aquí. También se envía un aviso por correo cuando EmailJS está disponible." />
           ) : (
             [...leads.data].sort(byNewest).map((l) => (
               <LeadCard key={l.id} lead={l} onCreateClient={(lead) => setDialog({ open: true, prefill: { name: lead.name, company: lead.company, emails: [lead.email] } })} />
