@@ -61,6 +61,27 @@ function fitRows(grid: HTMLElement) {
   grid.style.setProperty('--bq-row', `${Math.max(20, Math.floor(row))}px`);
 }
 
+
+/** Texto de una condición: cada línea es un párrafo; las que empiezan con "- " forman una lista. */
+function TermBody({ text }: { text: string }) {
+  const blocks: (string | string[])[] = [];
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('- ')) {
+      const last = blocks[blocks.length - 1];
+      if (Array.isArray(last)) last.push(line.slice(2)); else blocks.push([line.slice(2)]);
+    } else blocks.push(line);
+  }
+  return (
+    <>
+      {blocks.map((b, i) => (Array.isArray(b)
+        ? <ul key={i}>{b.map((li, j) => <li key={j}>{li}</li>)}</ul>
+        : <p key={i}>{b}</p>))}
+    </>
+  );
+}
+
 export function ModularQuote({
   quote,
   projectName,
@@ -360,11 +381,7 @@ export function ModularQuote({
                                 ].filter(Boolean).join(' · ')}
                               </span>
                             </td>
-                            <td className="h num">{m.hours ? `${m.hours} h` : ''}</td>
-                            <td className="p num">
-                              {money(m.amount)}
-                              {!!m.hours && <span className="ph">{m.hours} h</span>}
-                            </td>
+                            <td className="p num">{money(m.amount)}</td>
                           </tr>
                         );
                       })}
@@ -407,7 +424,7 @@ export function ModularQuote({
           {quote.terms.map((x) => (
             <div key={x.title} className="bq-term">
               <h3>{x.title}</h3>
-              <p>{x.body}</p>
+              <TermBody text={x.body} />
             </div>
           ))}
         </section>
@@ -472,7 +489,7 @@ export function ModularQuote({
             {(quote.terms || []).map((x) => (
               <div key={x.title} className="bq-term">
                 <h3>{x.title}</h3>
-                <p>{x.body}</p>
+                <TermBody text={x.body} />
               </div>
             ))}
           </div>
