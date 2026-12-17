@@ -18,6 +18,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { firebase } from '@/lib/firebase';
 import { useAuth } from '@/lib/portal/auth';
 import { usePortalT } from '@/lib/portal/i18n';
@@ -58,20 +59,6 @@ function fitRows(grid: HTMLElement) {
     if (rows) row = Math.min(row, (H - heads - gaps - rows) / rows);
   });
   grid.style.setProperty('--bq-row', `${Math.max(20, Math.floor(row))}px`);
-}
-
-/** Días hábiles desde el próximo lunes, sin feriados. */
-function schedule(days: number) {
-  const d = new Date();
-  d.setHours(12, 0, 0, 0);
-  do d.setDate(d.getDate() + 1); while (d.getDay() !== 1);
-  const start = new Date(d);
-  let left = days - 1;
-  while (left > 0) {
-    d.setDate(d.getDate() + 1);
-    if (d.getDay() % 6) left--;
-  }
-  return { start, end: d };
 }
 
 export function ModularQuote({
@@ -169,11 +156,8 @@ export function ModularQuote({
   const week = quote.hoursPerWeek || 35;
   const days = Math.max(1, Math.ceil(calHours / (week / 5)));
   const weeks = Math.max(0.5, Math.round((calHours / week) * 2) / 2);
-  const { start, end } = schedule(days);
   const locale = lang === 'es' ? 'es-AR' : 'en-US';
-  const fmtDate = (d: Date) => d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
   const weeksText = t(weeks === 1 ? 'bWeek' : 'bWeeks', { w: weeks.toLocaleString(locale) });
-  const dep = (quote.depositPct ?? 20) / 100;
   const extras = picked.filter((m) => !m.required);
   const allHours = mods.reduce((s, m) => s + (m.hours || 0), 0) || 1;
   const baseHours = picked.filter((m) => m.required).reduce((s, m) => s + (m.hours || 0), 0);
@@ -192,12 +176,11 @@ export function ModularQuote({
   }, [cols.length, mods.length]);
   const baseGroup = groups.find((g) => mods.some((m) => m.group === g.id && m.required));
   const baseLabel = baseGroup ? baseGroup.title.split(' · ')[0] : t('bIncluded');
+  // En el bloque del total: solo qué eligió y cuántos días hábiles.
   const pickText = [
     baseLabel + (extras.length ? ` + ${t(extras.length === 1 ? 'bMods' : 'bModsPl', { n: extras.length })}` : ''),
-    X ? t('bXpAdd', { amt: money(total - base) }) : '',
     t('bDays', { d: days }),
-    t('bDepShort', { dep: money(total * dep) }),
-  ].filter(Boolean).join(' · ');
+  ].join(' · ');
 
   // Detalle del módulo bajo el mouse o con foco.
   const [hover, setHover] = useState<string | null>(null);
@@ -206,18 +189,20 @@ export function ModularQuote({
   const [termsOpen, setTermsOpen] = useState(false);
   const [note, setNote] = useState('');
   const [ask, setAsk] = useState<QuoteStatus | null>(null);
+  // En el celular se responde desde un panel que sube desde abajo.
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const decide = async () => {
-    if (!ask) return;
+  const decide = async (status: QuoteStatus | null) => {
+    if (!status) return;
     setBusy(true);
     setError('');
     const who = actor ? actor.slice(0, 160) : email;
     const clean = note.trim().slice(0, 2000);
     try {
       await updateDoc(doc(firebase().db, 'items', quote.id), {
-        status: ask,
+        status,
         decidedBy: who,
         decidedAt: serverTimestamp(),
         selection: sel,
@@ -226,10 +211,10 @@ export function ModularQuote({
         ...(clean ? { decisionNote: clean } : {}),
         ...(actor && quote.shareToken ? { decisionToken: quote.shareToken } : {}),
       });
-      setLocal({ status: ask, selection: sel, decidedTotal: total, decidedBy: who, decisionNote: clean || undefined, decidedExpress: X });
+      setLocal({ status, selection: sel, decidedTotal: total, decidedBy: who, decisionNote: clean || undefined, decidedExpress: X });
       try { localStorage.removeItem(KEY); localStorage.removeItem(`${KEY}-x`); } catch { /* sin storage */ }
       notifyFer(
-        `Presupuesto ${ask === 'accepted' ? 'ACEPTADO' : 'no por ahora'}: ${quote.heading || quote.title}`,
+        `Presupuesto ${status === 'accepted' ? 'ACEPTADO' : 'no por ahora'}: ${quote.heading || quote.title}`,
         who || user?.displayName || '',
         actor ? '' : email,
         [
@@ -241,6 +226,7 @@ export function ModularQuote({
         ].filter(Boolean).join('\n'),
       );
       setAsk(null);
+      setSheetOpen(false);
     } catch (e) {
       console.error(e);
       setError(t('bError'));
@@ -293,8 +279,6 @@ export function ModularQuote({
           </div>
           <div className="meta num">
             <span>{pickText}</span>
-            <br />
-            <span>{t('bDelivery', { end: fmtDate(end), start: fmtDate(start) })}</span>
             <div className="bq-tl" aria-hidden="true" title={t('bTimeBar')}>
               <i className="b" style={{ width: `${(baseHours / allHours) * 100}%` }} />
               <i className="x" style={{ width: `${((hours - baseHours) / allHours) * 100}%` }} />
@@ -302,6 +286,17 @@ export function ModularQuote({
           </div>
         </div>
       </header>
+
+      <p className="bq-mhint">{t('bHintM')}</p>
+      {XP && (
+        <button type="button" className="bq-mxp" aria-pressed={X} disabled={!open} onClick={toggleFast}>
+          <span className="sw" aria-hidden="true"><i /></span>
+          <span className="tx">
+            <b>Express · {t('bExpressSub', { pct: xpPct })}</b>
+            {XP.explain && <small>{XP.explain}</small>}
+          </span>
+        </button>
+      )}
 
       <div className={cn('bq-detail', hover === 'xp' && 'xpon')} aria-live="polite">
         {hover === 'xp' && XP ? (
@@ -325,12 +320,13 @@ export function ModularQuote({
               const gm = mods.filter((m) => m.group === g.id);
               const sum = gm.filter((m) => sel.includes(m.id)).reduce((s, m) => s + m.amount, 0);
               return (
-                <section key={g.id} className="bq-grp" aria-labelledby={`g-${g.id}`}>
+                <section key={g.id} className="bq-grp" aria-labelledby={`g-${g.id}`} style={{ order: groups.indexOf(g) }}>
                   <div className="bq-gh">
                     <h2 id={`g-${g.id}`} title={g.intro}>{g.title}</h2>
                     {g.tag && <span className={cn('bq-tag', g.tone || 'opt')}>{g.tag}</span>}
                     <span className="sub num">{sum ? money(sum) : ''}</span>
                   </div>
+                  {g.intro && <p className="bq-gi">{g.intro}</p>}
                   <table>
                     <tbody>
                       {gm.map((m) => {
@@ -354,9 +350,21 @@ export function ModularQuote({
                             <td className="c">
                               <span className="box" aria-hidden="true"><Check strokeWidth={3.4} /></span>
                             </td>
-                            <td className="n">{m.title}</td>
+                            <td className="n">
+                              <span className="nm">{m.title}</span>
+                              {m.detail && <span className="dt">{m.detail}</span>}
+                              <span className="mt">
+                                {[
+                                  m.needs && byId.get(m.needs) ? t('bNeeds', { name: byId.get(m.needs)!.title }) : '',
+                                  m.note || '',
+                                ].filter(Boolean).join(' · ')}
+                              </span>
+                            </td>
                             <td className="h num">{m.hours ? `${m.hours} h` : ''}</td>
-                            <td className="p num">{money(m.amount)}</td>
+                            <td className="p num">
+                              {money(m.amount)}
+                              {!!m.hours && <span className="ph">{m.hours} h</span>}
+                            </td>
                           </tr>
                         );
                       })}
@@ -381,7 +389,7 @@ export function ModularQuote({
           </span>
         </div>
       ) : open ? (
-        <div className="bq-bar" role="group" aria-label={t('bAnswerTitle')}>
+        <div className="bq-bar bq-d" role="group" aria-label={t('bAnswerTitle')}>
           <input className="note" type="text" maxLength={2000} placeholder={t('bComment')} aria-label={t('decisionNote')}
             value={note} onChange={(e) => setNote(e.target.value)} />
           <button type="button" className="bq-btn ok" onClick={() => setAsk('accepted')}>
@@ -393,12 +401,69 @@ export function ModularQuote({
         </div>
       ) : null}
 
+      {!!quote.terms?.length && (
+        <section className="bq-mterms" aria-labelledby="bq-mterms-t">
+          <h2 id="bq-mterms-t">{t('bTerms')}</h2>
+          {quote.terms.map((x) => (
+            <div key={x.title} className="bq-term">
+              <h3>{x.title}</h3>
+              <p>{x.body}</p>
+            </div>
+          ))}
+        </section>
+      )}
+
       {quote.closing && (
         <p className="bq-close">
           {quote.closingTitle && <b>{quote.closingTitle}: </b>}
           {quote.closing}
         </p>
       )}
+
+      <div className="bq-dock" aria-live="polite">
+        <div className="sum">
+          <b className="num">
+            {money(decided && typeof q.decidedTotal === 'number' ? q.decidedTotal : total)}
+            {X && <i className="xb">Express</i>}
+          </b>
+          <span>{weeksText} · {t('bDays', { d: days })}</span>
+        </div>
+        {open ? (
+          <button type="button" className="go" onClick={() => setSheetOpen(true)}>{t('bRespond')}</button>
+        ) : decided ? (
+          <span className={cn('st', q.status === 'accepted' ? 'ok' : 'no')}>
+            {q.status === 'accepted' ? <Check strokeWidth={3} aria-hidden="true" /> : null}
+            {q.status === 'accepted' ? t('bStAccepted') : t('bStRejected')}
+          </span>
+        ) : null}
+      </div>
+
+      <Sheet open={sheetOpen} onOpenChange={(o) => !busy && setSheetOpen(o)}>
+        <SheetContent side="bottom" className="bq bq-sheet">
+          <SheetHeader className="text-left">
+            <SheetTitle className="font-headline text-xl">{t('bAnswerTitle')}</SheetTitle>
+            <SheetDescription>{t('bSheetSub')}</SheetDescription>
+          </SheetHeader>
+          <dl className="bq-sum">
+            <div><dt>{t('bPicked')}</dt><dd>{pickText.split(' · ')[0]}</dd></div>
+            {!!extras.length && <div className="ex"><dd>{extras.map((m) => m.title).join(' · ')}</dd></div>}
+            <div><dt>{t('bTime')}</dt><dd>{weeksText} · {t('bDays', { d: days })}</dd></div>
+            {X && <div><dt>Express</dt><dd>+{money(total - base)}</dd></div>}
+            <div className="tt"><dt>{t('bTotal')}</dt><dd className="num">{money(total)} {quote.currency}</dd></div>
+          </dl>
+          <textarea className="bq-ta" rows={3} maxLength={2000} placeholder={t('bComment')} aria-label={t('decisionNote')}
+            value={note} onChange={(e) => setNote(e.target.value)} />
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <div className="bq-acts">
+            <button type="button" className="bq-btn ok" disabled={busy} onClick={() => decide('accepted')}>
+              <Check strokeWidth={3} aria-hidden="true" />{t('bAccept')}
+            </button>
+            <button type="button" className="bq-btn" disabled={busy} onClick={() => decide('rejected')}>
+              <XIcon aria-hidden="true" />{t('bNotNow')}
+            </button>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <Dialog open={termsOpen} onOpenChange={setTermsOpen}>
         <DialogContent className="max-w-3xl">
@@ -430,7 +495,7 @@ export function ModularQuote({
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>{t('cancel')}</AlertDialogCancel>
-            <AlertDialogAction disabled={busy} onClick={(e) => { e.preventDefault(); decide(); }}>
+            <AlertDialogAction disabled={busy} onClick={(e) => { e.preventDefault(); decide(ask); }}>
               {t('confirm')}
             </AlertDialogAction>
           </AlertDialogFooter>
