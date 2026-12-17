@@ -1,0 +1,441 @@
+'use client';
+
+// Presupuesto por módulos en una sola pantalla: tabla con casillas, total y tiempo arriba, respuesta abajo.
+// Los obligatorios vienen marcados y fijos; el resto se suma o se quita. Si el presupuesto trae
+// "express", se puede pedir en menos tiempo con un recargo.
+// Responde un miembro del cliente (con su correo) o quien abre el link privado (actor).
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { Check, CheckCircle2, Info, X as XIcon } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { firebase } from '@/lib/firebase';
+import { useAuth } from '@/lib/portal/auth';
+import { usePortalT } from '@/lib/portal/i18n';
+import { notifyFer } from '@/lib/portal/notify';
+import {
+  closeSelection, defaultSelection, formatMoney, modulesTotal, type QuoteGroup, type QuoteItem, type QuoteModule, type QuoteStatus,
+} from '@/lib/portal/types';
+import { cn } from '@/lib/utils';
+
+type Decided = Pick<QuoteItem, 'status' | 'selection' | 'decidedTotal' | 'decidedBy' | 'decisionNote' | 'decidedExpress'>;
+
+/** Reparte los grupos en 3 columnas parejas, respetando el orden. */
+function columns(groups: QuoteGroup[], mods: QuoteModule[]) {
+  const cols: QuoteGroup[][] = [[], [], []];
+  const load = [0, 0, 0];
+  for (const g of groups) {
+    const i = load.indexOf(Math.min(...load));
+    cols[i].push(g);
+    load[i] += mods.filter((m) => m.group === g.id).length + 1.6;
+  }
+  return cols.filter((c) => c.length);
+}
+
+/** Alto de fila para que la columna más larga llene justo el espacio (solo en pantallas grandes). */
+const FIT = '(min-width: 1001px) and (min-height: 641px)';
+function fitRows(grid: HTMLElement) {
+  if (!window.matchMedia(FIT).matches) {
+    grid.style.removeProperty('--bq-row');
+    return;
+  }
+  const H = grid.clientHeight;
+  let row = 44;
+  grid.querySelectorAll<HTMLElement>('.bq-col').forEach((col) => {
+    const cards = [...col.querySelectorAll<HTMLElement>('.bq-grp')];
+    const rows = col.querySelectorAll('tr').length;
+    const heads = cards.reduce((s, c) => s + (c.querySelector<HTMLElement>('.bq-gh')?.offsetHeight || 0) + 2, 0);
+    const gaps = (cards.length - 1) * parseFloat(getComputedStyle(col).rowGap || '0');
+    if (rows) row = Math.min(row, (H - heads - gaps - rows) / rows);
+  });
+  grid.style.setProperty('--bq-row', `${Math.max(20, Math.floor(row))}px`);
+}
+
+/** Días hábiles desde el próximo lunes, sin feriados. */
+function schedule(days: number) {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  do d.setDate(d.getDate() + 1); while (d.getDay() !== 1);
+  const start = new Date(d);
+  let left = days - 1;
+  while (left > 0) {
+    d.setDate(d.getDate() + 1);
+    if (d.getDay() % 6) left--;
+  }
+  return { start, end: d };
+}
+
+export function ModularQuote({
+  quote,
+  projectName,
+  canDecide,
+  actor,
+  forName,
+  lead,
+  inShell,
+}: {
+  quote: QuoteItem;
+  projectName?: string;
+  canDecide: boolean;
+  /** Quien responde por el link privado; firma la respuesta en lugar del correo. */
+  actor?: string;
+  /** Para quién es ("para Angelo"). */
+  forName?: string;
+  /** Lo que va a la izquierda del título (logo o volver). */
+  lead?: ReactNode;
+  /** Dentro del portal, debajo de la barra de arriba. */
+  inShell?: boolean;
+}) {
+  const { t, lang } = usePortalT();
+  const { email, user } = useAuth();
+  const mods = useMemo(() => quote.modules || [], [quote.modules]);
+  const byId = useMemo(() => new Map(mods.map((m) => [m.id, m])), [mods]);
+  const [local, setLocal] = useState<Decided | null>(null);
+  const q = { ...quote, ...(local || {}) };
+  const decided = q.status === 'accepted' || q.status === 'rejected';
+  const open = canDecide && q.status === 'sent' && !decided;
+  const KEY = `bq-${quote.id}`;
+  const XP = quote.express;
+
+  const [sel, setSel] = useState<string[]>(() =>
+    quote.selection?.length ? closeSelection(quote, quote.selection) : defaultSelection(quote),
+  );
+  const [fast, setFast] = useState(!!quote.decidedExpress);
+  // Lo que marcó queda guardado en el navegador hasta que responde.
+  useEffect(() => {
+    if (!open) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (Array.isArray(saved)) setSel(closeSelection(quote, saved));
+      setFast(localStorage.getItem(`${KEY}-x`) === '1');
+    } catch { /* sin storage */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [KEY]);
+  useEffect(() => {
+    if (!decided) return;
+    if (q.selection) setSel(closeSelection(quote, q.selection));
+    setFast(!!q.decidedExpress);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [decided, q.selection?.join(','), q.decidedExpress]);
+
+  const save = (next: string[], x: boolean) => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next));
+      localStorage.setItem(`${KEY}-x`, x ? '1' : '');
+    } catch { /* sin storage */ }
+  };
+  const toggle = (m: QuoteModule) => {
+    if (!open || m.required) return;
+    const on = sel.includes(m.id);
+    let next = on ? sel.filter((id) => id !== m.id) : [...sel, m.id];
+    if (on) {
+      // Quitar un módulo quita lo que lo necesita.
+      const drop = new Set([m.id]);
+      let grew = true;
+      while (grew) {
+        grew = false;
+        for (const x of mods) if (x.needs && drop.has(x.needs) && !drop.has(x.id)) { drop.add(x.id); grew = true; }
+      }
+      next = next.filter((id) => !drop.has(id));
+    }
+    const closed = closeSelection(quote, next);
+    setSel(closed);
+    save(closed, fast);
+  };
+  const toggleFast = () => {
+    if (!open) return;
+    setFast(!fast);
+    save(sel, !fast);
+    setHover('xp');
+  };
+
+  // Totales y tiempo.
+  const money = (n: number) => formatMoney(n, quote.currency, lang);
+  const X = !!XP && fast;
+  const base = modulesTotal(quote, sel);
+  const total = X ? Math.round(base * XP!.cost) : base;
+  const picked = mods.filter((m) => sel.includes(m.id));
+  const hours = picked.reduce((s, m) => s + (m.hours || 0), 0);
+  const calHours = X ? hours * XP!.time : hours;
+  const week = quote.hoursPerWeek || 35;
+  const days = Math.max(1, Math.ceil(calHours / (week / 5)));
+  const weeks = Math.max(0.5, Math.round((calHours / week) * 2) / 2);
+  const { start, end } = schedule(days);
+  const locale = lang === 'es' ? 'es-AR' : 'en-US';
+  const fmtDate = (d: Date) => d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+  const weeksText = t(weeks === 1 ? 'bWeek' : 'bWeeks', { w: weeks.toLocaleString(locale) });
+  const dep = (quote.depositPct ?? 20) / 100;
+  const extras = picked.filter((m) => !m.required);
+  const allHours = mods.reduce((s, m) => s + (m.hours || 0), 0) || 1;
+  const baseHours = picked.filter((m) => m.required).reduce((s, m) => s + (m.hours || 0), 0);
+  const xpPct = XP ? Math.round((XP.cost - 1) * 100) : 0;
+
+  const groups = (quote.groups || []).filter((g) => mods.some((m) => m.group === g.id));
+  const cols = columns(groups, mods);
+  const gridRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = gridRef.current;
+    if (!el) return;
+    fitRows(el);
+    const ro = new ResizeObserver(() => fitRows(el));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [cols.length, mods.length]);
+  const baseGroup = groups.find((g) => mods.some((m) => m.group === g.id && m.required));
+  const baseLabel = baseGroup ? baseGroup.title.split(' · ')[0] : t('bIncluded');
+  const pickText = [
+    baseLabel + (extras.length ? ` + ${t(extras.length === 1 ? 'bMods' : 'bModsPl', { n: extras.length })}` : ''),
+    X ? t('bXpAdd', { amt: money(total - base) }) : '',
+    t('bDays', { d: days }),
+    t('bDepShort', { dep: money(total * dep) }),
+  ].filter(Boolean).join(' · ');
+
+  // Detalle del módulo bajo el mouse o con foco.
+  const [hover, setHover] = useState<string | null>(null);
+  const hm = hover && hover !== 'xp' ? byId.get(hover) : undefined;
+
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const [ask, setAsk] = useState<QuoteStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const decide = async () => {
+    if (!ask) return;
+    setBusy(true);
+    setError('');
+    const who = actor ? actor.slice(0, 160) : email;
+    const clean = note.trim().slice(0, 2000);
+    try {
+      await updateDoc(doc(firebase().db, 'items', quote.id), {
+        status: ask,
+        decidedBy: who,
+        decidedAt: serverTimestamp(),
+        selection: sel,
+        decidedTotal: total,
+        ...(XP ? { decidedExpress: X } : {}),
+        ...(clean ? { decisionNote: clean } : {}),
+        ...(actor && quote.shareToken ? { decisionToken: quote.shareToken } : {}),
+      });
+      setLocal({ status: ask, selection: sel, decidedTotal: total, decidedBy: who, decisionNote: clean || undefined, decidedExpress: X });
+      try { localStorage.removeItem(KEY); localStorage.removeItem(`${KEY}-x`); } catch { /* sin storage */ }
+      notifyFer(
+        `Presupuesto ${ask === 'accepted' ? 'ACEPTADO' : 'no por ahora'}: ${quote.heading || quote.title}`,
+        who || user?.displayName || '',
+        actor ? '' : email,
+        [
+          `Proyecto: ${projectName || quote.heading || quote.projectId}`,
+          `Total: ${money(total)} ${quote.currency} · ${weeksText} · ${days} días hábiles`,
+          X ? `Express: sí (+${xpPct} %)` : '',
+          `Módulos extra: ${extras.length ? extras.map((m) => m.title).join(', ') : 'ninguno'}`,
+          clean ? `Comentario: ${clean}` : '',
+        ].filter(Boolean).join('\n'),
+      );
+      setAsk(null);
+    } catch (e) {
+      console.error(e);
+      setError(t('bError'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const heading = quote.heading || projectName || quote.title;
+  const sub = [
+    quote.heading || projectName ? (forName ? t('bFor', { title: quote.title, name: forName }) : quote.title) : forName || '',
+    t('bFixed', { cur: quote.currency }),
+  ].filter(Boolean).join(' · ');
+
+  return (
+    <div className={cn('bq bq-page', inShell && 'in-shell')}>
+      <header className="bq-top">
+        {lead}
+        <div className="bq-ttl">
+          <h1>{heading}</h1>
+          <p>{sub}</p>
+        </div>
+        {XP && (
+          <button
+            type="button"
+            className="bq-xp"
+            aria-pressed={X}
+            disabled={!open}
+            onClick={toggleFast}
+            onMouseEnter={() => setHover('xp')}
+            onFocus={() => setHover('xp')}
+            onMouseLeave={() => setHover(null)}
+          >
+            <span className="sw" aria-hidden="true"><i /></span>
+            <span><b>Express</b><small>{t('bExpressSub', { pct: xpPct })}</small></span>
+          </button>
+        )}
+        {!!quote.terms?.length && (
+          <button type="button" className="bq-ghost" onClick={() => setTermsOpen(true)}>{t('bTerms')}</button>
+        )}
+        <div className="bq-tot" aria-live="polite">
+          <div>
+            <div className="k">{t('bTotal')}</div>
+            <div className="big num">{money(decided && typeof q.decidedTotal === 'number' ? q.decidedTotal : total)}</div>
+          </div>
+          <div className="sep" aria-hidden="true" />
+          <div>
+            <div className="k">{t('bTime')}</div>
+            <div className="big num">{weeksText}</div>
+          </div>
+          <div className="meta num">
+            <span>{pickText}</span>
+            <br />
+            <span>{t('bDelivery', { end: fmtDate(end), start: fmtDate(start) })}</span>
+            <div className="bq-tl" aria-hidden="true" title={t('bTimeBar')}>
+              <i className="b" style={{ width: `${(baseHours / allHours) * 100}%` }} />
+              <i className="x" style={{ width: `${((hours - baseHours) / allHours) * 100}%` }} />
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className={cn('bq-detail', hover === 'xp' && 'xpon')} aria-live="polite">
+        {hover === 'xp' && XP ? (
+          <><b>Express</b><span className="txt">{XP.explain || t('bExpressPick', { pct: xpPct })}</span></>
+        ) : hm ? (
+          <>
+            <b>{hm.title}</b>
+            {hm.detail && <span className="txt">{hm.detail}</span>}
+            {hm.needs && byId.get(hm.needs) && <span className="note">{t('bNeeds', { name: byId.get(hm.needs)!.title })}</span>}
+            {hm.note && <span className="note">{hm.note}</span>}
+          </>
+        ) : (
+          <><Info aria-hidden="true" /><span className="txt">{t('bHint')}</span></>
+        )}
+      </div>
+
+      <main ref={gridRef} className="bq-grid" onMouseLeave={() => setHover(null)}>
+        {cols.map((col, ci) => (
+          <div key={ci} className="bq-col">
+            {col.map((g) => {
+              const gm = mods.filter((m) => m.group === g.id);
+              const sum = gm.filter((m) => sel.includes(m.id)).reduce((s, m) => s + m.amount, 0);
+              return (
+                <section key={g.id} className="bq-grp" aria-labelledby={`g-${g.id}`}>
+                  <div className="bq-gh">
+                    <h2 id={`g-${g.id}`} title={g.intro}>{g.title}</h2>
+                    {g.tag && <span className={cn('bq-tag', g.tone || 'opt')}>{g.tag}</span>}
+                    <span className="sub num">{sum ? money(sum) : ''}</span>
+                  </div>
+                  <table>
+                    <tbody>
+                      {gm.map((m) => {
+                        const on = sel.includes(m.id);
+                        return (
+                          <tr
+                            key={m.id}
+                            id={`r-${m.id}`}
+                            className={cn('m', on ? 'on' : 'off', m.required && 'req', !open && 'locked')}
+                            role="checkbox"
+                            aria-checked={on}
+                            aria-disabled={m.required || !open}
+                            tabIndex={0}
+                            onClick={() => toggle(m)}
+                            onKeyDown={(e) => {
+                              if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(m); }
+                            }}
+                            onMouseEnter={() => setHover(m.id)}
+                            onFocus={() => setHover(m.id)}
+                          >
+                            <td className="c">
+                              <span className="box" aria-hidden="true"><Check strokeWidth={3.4} /></span>
+                            </td>
+                            <td className="n">{m.title}</td>
+                            <td className="h num">{m.hours ? `${m.hours} h` : ''}</td>
+                            <td className="p num">{money(m.amount)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </section>
+              );
+            })}
+          </div>
+        ))}
+      </main>
+
+      {decided ? (
+        <div className={cn('bq-bar done', q.status === 'accepted' ? 'ok' : 'no')} role="status">
+          <span className="flex items-center gap-2 font-semibold">
+            {q.status === 'accepted' ? <CheckCircle2 className="h-4 w-4 text-live" /> : <XIcon className="h-4 w-4" />}
+            {q.status === 'accepted' ? t('bDoneAccepted') : t('bDoneRejected')}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {q.decidedBy ? t('bAnsweredBy', { who: q.decidedBy }) : ''}
+            {q.decisionNote ? ` · “${q.decisionNote}”` : ''}
+          </span>
+        </div>
+      ) : open ? (
+        <div className="bq-bar" role="group" aria-label={t('bAnswerTitle')}>
+          <input className="note" type="text" maxLength={2000} placeholder={t('bComment')} aria-label={t('decisionNote')}
+            value={note} onChange={(e) => setNote(e.target.value)} />
+          <button type="button" className="bq-btn ok" onClick={() => setAsk('accepted')}>
+            <Check strokeWidth={3} aria-hidden="true" />{t('bAccept')}
+          </button>
+          <button type="button" className="bq-btn" onClick={() => setAsk('rejected')}>
+            <XIcon aria-hidden="true" />{t('bNotNow')}
+          </button>
+        </div>
+      ) : null}
+
+      {quote.closing && (
+        <p className="bq-close">
+          {quote.closingTitle && <b>{quote.closingTitle}: </b>}
+          {quote.closing}
+        </p>
+      )}
+
+      <Dialog open={termsOpen} onOpenChange={setTermsOpen}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader><DialogTitle>{t('bTerms')}</DialogTitle></DialogHeader>
+          <div className="bq-terms">
+            {(quote.terms || []).map((x) => (
+              <div key={x.title} className="bq-term">
+                <h3>{x.title}</h3>
+                <p>{x.body}</p>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!ask} onOpenChange={(o) => !o && !busy && setAsk(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{ask === 'accepted' ? t('bConfirmAccept', { total: money(total) }) : t('bConfirmReject')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {ask === 'accepted' && (
+                <span className="mb-2 block">
+                  {pickText.split(' · ')[0]} · {weeksText}{X ? ` · ${t('bExpressPick', { pct: xpPct })}` : ''}
+                </span>
+              )}
+              {t('confirmText')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>{t('cancel')}</AlertDialogCancel>
+            <AlertDialogAction disabled={busy} onClick={(e) => { e.preventDefault(); decide(); }}>
+              {t('confirm')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

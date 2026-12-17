@@ -12,9 +12,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { firebase } from '@/lib/firebase';
 import { importQuestionnaire, parseSections, SAMPLE_SECTIONS } from '@/lib/portal/questionnaire';
+import { importBudget, parseBudget, type BudgetData } from '@/lib/portal/budget';
 import {
   countQuestions,
+  defaultSelection,
   formatMoney,
+  modulesTotal,
   quoteTotal,
   type Item,
   type ItemKind,
@@ -73,6 +76,9 @@ export function ItemEditor({
   const [notes, setNotes] = useState('');
   const [validUntil, setValidUntil] = useState('');
   const [status, setStatus] = useState<QuoteStatus>('draft');
+  // presupuesto por módulos (se importa del HTML con "var BUDGET")
+  const [modular, setModular] = useState(false);
+  const [budgetJson, setBudgetJson] = useState('');
   // cuestionario
   const [intro, setIntro] = useState('');
   const [json, setJson] = useState('');
@@ -96,6 +102,16 @@ export function ItemEditor({
       setNotes(q?.notes || '');
       setValidUntil(q?.validUntil || '');
       setStatus(q?.status || 'draft');
+      setModular(!!q?.modules?.length);
+      setBudgetJson(
+        q?.modules?.length
+          ? JSON.stringify({
+              intro: q.intro, hoursPerWeek: q.hoursPerWeek, depositPct: q.depositPct, heading: q.heading,
+              express: q.express, closing: q.closing, closingTitle: q.closingTitle,
+              facts: q.facts, groups: q.groups, modules: q.modules, terms: q.terms,
+            }, null, 2)
+          : '',
+      );
     }
     if (kind === 'questionnaire') {
       const q = item?.kind === 'questionnaire' ? item : null;
@@ -121,9 +137,30 @@ export function ItemEditor({
     }
   }, [json, kind]);
 
+  const budget = useMemo((): { budget?: BudgetData; error?: string } => {
+    if (kind !== 'quote' || !modular) return {};
+    try {
+      return parseBudget(JSON.parse(budgetJson));
+    } catch {
+      return { error: 'El JSON no es válido.' };
+    }
+  }, [budgetJson, kind, modular]);
+
   const importFile = async (file?: File | null) => {
     if (!file) return;
     const text = await readFile(file);
+    if (kind === 'quote') {
+      const r = importBudget(text);
+      if (r.error || !r.budget) return setError(r.error || 'No se pudo leer el presupuesto.');
+      setError('');
+      const { title: t, currency: c, validUntil: v, ...rest } = r.budget;
+      setModular(true);
+      setBudgetJson(JSON.stringify(rest, null, 2));
+      if (c) setCurrency(c);
+      if (v) setValidUntil(v);
+      if (!title && t) setTitle(t);
+      return;
+    }
     if (kind === 'questionnaire') {
       const r = importQuestionnaire(text);
       if (r.error) return setError(r.error);
@@ -147,7 +184,22 @@ export function ItemEditor({
       visibility: shared ? 'client' : 'private',
       updatedAt: serverTimestamp(),
     };
-    if (kind === 'quote') {
+    if (kind === 'quote' && modular) {
+      if (!budget.budget) return setError(budget.error || 'Revisa el presupuesto.');
+      const b = budget.budget;
+      data = {
+        ...data, currency, validUntil, status, notes: notes.trim(), lines: [],
+        intro: b.intro || '', groups: b.groups, modules: b.modules, terms: b.terms || [], facts: b.facts || [],
+        ...(b.hoursPerWeek ? { hoursPerWeek: b.hoursPerWeek } : {}),
+        ...(b.depositPct !== undefined ? { depositPct: b.depositPct } : {}),
+        // Lo opcional se guarda si viene; si el presupuesto ya existía y no viene, se borra.
+        ...Object.fromEntries(
+          (['heading', 'express', 'closing', 'closingTitle'] as const)
+            .filter((k) => b[k] !== undefined || item)
+            .map((k) => [k, b[k] ?? deleteField()]),
+        ),
+      };
+    } else if (kind === 'quote') {
       const clean = lines
         .map((l) => ({ concept: l.concept.trim(), ...(l.detail?.trim() ? { detail: l.detail.trim() } : {}), amount: Number(l.amount) || 0 }))
         .filter((l) => l.concept);
@@ -170,6 +222,14 @@ export function ItemEditor({
     if (kind === 'note') {
       if (!body.trim()) return setError('La nota está vacía.');
       data = { ...data, body: body.trim() };
+    }
+    // Volver a "enviado" o "borrador" borra la respuesta anterior, así el cliente puede responder de nuevo.
+    if (kind === 'quote' && item?.kind === 'quote' && (status === 'sent' || status === 'draft') && (item.status === 'accepted' || item.status === 'rejected')) {
+      data = {
+        ...data,
+        decidedBy: deleteField(), decidedAt: deleteField(), decisionNote: deleteField(),
+        selection: deleteField(), decidedTotal: deleteField(), decisionToken: deleteField(), decidedExpress: deleteField(),
+      };
     }
     setBusy(true);
     try {
@@ -226,6 +286,34 @@ export function ItemEditor({
                   </Select>
                 </div>
               </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/30 px-4 py-3">
+                <span className="text-sm">
+                  <span className="block font-medium">{modular ? 'Presupuesto por módulos' : 'Presupuesto con conceptos'}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {modular ? 'El cliente marca los módulos opcionales y responde.' : 'O importa un HTML con módulos para que el cliente elija.'}
+                  </span>
+                </span>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-sm hover:bg-muted">
+                  <Upload className="h-4 w-4" />Importar HTML de presupuesto
+                  <input type="file" accept=".html,.htm,.json" className="sr-only" onChange={(e) => { importFile(e.target.files?.[0]); e.target.value = ''; }} />
+                </label>
+              </div>
+              {modular ? (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="i-budget">Módulos (JSON)</Label>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => { if (confirm('¿Pasar a conceptos? Se descartan los módulos.')) { setModular(false); setBudgetJson(''); } }}>
+                      Usar conceptos
+                    </Button>
+                  </div>
+                  <Textarea id="i-budget" value={budgetJson} onChange={(e) => setBudgetJson(e.target.value)} rows={16} className="font-mono text-xs" spellCheck={false} />
+                  <p className={budget.error ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>
+                    {budget.error || (budget.budget
+                      ? `${budget.budget.modules?.length} módulos en ${budget.budget.groups?.length} grupos · incluido ${formatMoney(modulesTotal(budget.budget, defaultSelection(budget.budget)), currency, 'es')} · todo ${formatMoney(modulesTotal(budget.budget, (budget.budget.modules || []).map((m) => m.id)), currency, 'es')}`
+                      : '')}
+                  </p>
+                </div>
+              ) : (
               <div className="space-y-2">
                 <Label>Conceptos</Label>
                 {lines.map((l, i) => (
@@ -265,6 +353,7 @@ export function ItemEditor({
                   <span className="font-headline text-xl font-bold tabular-nums">{formatMoney(total, currency, 'es')}</span>
                 </div>
               </div>
+              )}
               <div className="space-y-1.5">
                 <Label htmlFor="i-notes">Condiciones y notas</Label>
                 <Textarea id="i-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={4} placeholder="Forma de pago, garantía, qué no incluye…" />

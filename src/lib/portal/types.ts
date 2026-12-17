@@ -65,6 +65,48 @@ interface ItemBase {
   updatedAt?: Timestamp | null;
 }
 
+/** Grupo de módulos de un presupuesto por módulos (por ejemplo "MVP" o "Fase 2"). */
+export interface QuoteGroup {
+  id: string;
+  title: string;
+  intro?: string;
+  tag?: string;
+  tone?: 'rec' | 'ask' | 'opt';
+}
+
+/** Módulo que el cliente puede sumar o quitar. Los "required" van siempre. */
+export interface QuoteModule {
+  id: string;
+  group: string;
+  title: string;
+  detail?: string;
+  amount: number;
+  hours?: number;
+  required?: boolean;
+  preselected?: boolean;
+  /** id de otro módulo que este necesita. */
+  needs?: string;
+  note?: string;
+}
+
+export interface QuoteTerm {
+  title: string;
+  body: string;
+}
+
+export interface QuoteFact {
+  label: string;
+  value: string;
+  was?: string;
+}
+
+/** Opción express: menos tiempo por un recargo (time 0.5 = mitad; cost 1.3 = +30 %). */
+export interface QuoteExpress {
+  time: number;
+  cost: number;
+  explain?: string;
+}
+
 export interface QuoteItem extends ItemBase {
   kind: 'quote';
   currency: 'USD' | 'ARS';
@@ -75,6 +117,30 @@ export interface QuoteItem extends ItemBase {
   decidedBy?: string;
   decidedAt?: Timestamp | null;
   decisionNote?: string;
+  // Presupuesto por módulos (si hay módulos, reemplazan a "lines").
+  intro?: string;
+  groups?: QuoteGroup[];
+  modules?: QuoteModule[];
+  terms?: QuoteTerm[];
+  facts?: QuoteFact[];
+  hoursPerWeek?: number;
+  depositPct?: number;
+  /** Título grande de la página (por ejemplo el nombre del producto). */
+  heading?: string;
+  express?: QuoteExpress;
+  /** Nota al pie, con su título en negrita. */
+  closing?: string;
+  closingTitle?: string;
+  /** Módulos que eligió el cliente al responder. */
+  selection?: string[];
+  /** Total de lo elegido al momento de responder (con el recargo express si lo eligió). */
+  decidedTotal?: number;
+  /** Si eligió la opción express. */
+  decidedExpress?: boolean;
+  /** Token del link privado activo (shares/{token}), si lo hay. */
+  shareToken?: string;
+  /** Copia del token con que se respondió desde el link. */
+  decisionToken?: string;
 }
 
 export interface QuestionnaireItem extends ItemBase {
@@ -85,7 +151,7 @@ export interface QuestionnaireItem extends ItemBase {
   shareToken?: string;
 }
 
-/** Link privado para responder un cuestionario sin cuenta. El id del documento es el token. */
+/** Link privado para responder un cuestionario o un presupuesto sin cuenta. El id del documento es el token. */
 export interface Share {
   id: string;
   itemId: string;
@@ -135,12 +201,49 @@ export interface Lead {
   status: LeadStatus;
 }
 
-export function quoteTotal(q: Pick<QuoteItem, 'lines'>) {
+export function isModular(q: Pick<QuoteItem, 'modules'>) {
+  return !!q.modules?.length;
+}
+
+/** Lo que arranca marcado: los obligatorios y los preseleccionados (con lo que necesiten). */
+export function defaultSelection(q: Pick<QuoteItem, 'modules'>) {
+  return closeSelection(q, (q.modules || []).filter((m) => m.required || m.preselected).map((m) => m.id));
+}
+
+/** Suma los obligatorios y lo que necesita cada módulo elegido; descarta ids que ya no existen. */
+export function closeSelection(q: Pick<QuoteItem, 'modules'>, ids: string[]) {
+  const mods = q.modules || [];
+  const byId = new Map(mods.map((m) => [m.id, m]));
+  const set = new Set(ids.filter((id) => byId.has(id)));
+  mods.forEach((m) => m.required && set.add(m.id));
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const id of [...set]) {
+      const need = byId.get(id)?.needs;
+      if (need && byId.has(need) && !set.has(need)) { set.add(need); grew = true; }
+    }
+  }
+  return mods.filter((m) => set.has(m.id)).map((m) => m.id);
+}
+
+export function modulesTotal(q: Pick<QuoteItem, 'modules'>, ids: string[]) {
+  const set = new Set(ids);
+  return (q.modules || []).filter((m) => set.has(m.id)).reduce((s, m) => s + (Number(m.amount) || 0), 0);
+}
+
+/** Total a mostrar: lo respondido si ya respondió; si no, lo que arranca marcado. */
+export function quoteTotal(q: Partial<Pick<QuoteItem, 'lines' | 'modules' | 'selection' | 'decidedTotal'>>) {
+  if (q.modules?.length) {
+    if (typeof q.decidedTotal === 'number') return q.decidedTotal;
+    return modulesTotal(q, q.selection?.length ? closeSelection(q, q.selection) : defaultSelection(q));
+  }
   return (q.lines || []).reduce((s, l) => s + (Number(l.amount) || 0), 0);
 }
 
 export function formatMoney(n: number, currency: string, lang: string) {
-  return new Intl.NumberFormat(lang === 'es' ? 'es-AR' : 'en-US', {
+  // Los dólares van como en EE. UU. ($18,305): así los leen los clientes de afuera.
+  return new Intl.NumberFormat(lang === 'es' && currency !== 'USD' ? 'es-AR' : 'en-US', {
     style: 'currency',
     currency,
     maximumFractionDigits: 0,

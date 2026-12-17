@@ -20,8 +20,8 @@ import { EmptyState, PageLoading } from '@/components/portal/shell';
 import { firebase } from '@/lib/firebase';
 import { useLiveDoc, useLiveQuery } from '@/lib/portal/hooks';
 import {
-  byNewest, countQuestions, formatMoney, quoteTotal, type Answers, type Client, type Item, type ItemKind, type Project,
-  type QuestionnaireItem,
+  byNewest, countQuestions, formatMoney, isModular, quoteTotal, type Answers, type Client, type Item, type ItemKind, type Project,
+  type QuestionnaireItem, type QuoteItem,
 } from '@/lib/portal/types';
 import { cn } from '@/lib/utils';
 
@@ -42,6 +42,11 @@ function ItemRow({ item, projectId, onEdit, onShare }: { item: Item; projectId: 
   const { db } = firebase();
   const Icon = ICON[item.kind];
   const shared = item.visibility === 'client';
+  // Cuestionarios y presupuestos por módulos se pueden mandar por link privado.
+  const linkable = item.kind === 'questionnaire' || (item.kind === 'quote' && isModular(item));
+  const extras = item.kind === 'quote' && item.selection
+    ? (item.modules || []).filter((m) => !m.required && item.selection!.includes(m.id))
+    : [];
   return (
     <article className={cn('flex flex-col gap-4 rounded-2xl border bg-card p-4 md:flex-row md:items-center md:p-5', !shared && 'border-dashed')}>
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"><Icon className="h-5 w-5" /></span>
@@ -49,7 +54,7 @@ function ItemRow({ item, projectId, onEdit, onShare }: { item: Item; projectId: 
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{KIND_LABEL[item.kind]}</span>
           {item.kind === 'quote' && <QuoteStatusBadge status={item.status} admin />}
-          {item.kind === 'questionnaire' && item.shareToken && (
+          {linkable && item.shareToken && (
             <span className="inline-flex items-center gap-1 rounded-full bg-live/15 px-2 py-0.5 text-[11px] font-semibold text-live">
               <Link2 className="h-3 w-3" />Link activo
             </span>
@@ -61,7 +66,11 @@ function ItemRow({ item, projectId, onEdit, onShare }: { item: Item; projectId: 
           {item.kind === 'questionnaire' && <AnswersBadge itemId={item.id} total={countQuestions(item.sections || [])} />}
           {item.kind === 'doc' && <span>{item.html ? 'HTML' : 'Link'}</span>}
           {item.kind === 'note' && <span className="line-clamp-1">{item.body}</span>}
+          {item.kind === 'quote' && isModular(item) && !item.decidedBy && <span>{(item.modules || []).length} módulos · lo incluido</span>}
           {item.kind === 'quote' && item.decidedBy && <span>Respondió {item.decidedBy}{item.decisionNote ? `: “${item.decisionNote}”` : ''}</span>}
+          {item.kind === 'quote' && item.selection && (
+            <span className="w-full">Eligió: lo incluido{extras.length ? ` + ${extras.map((m) => m.title).join(', ')}` : ' solamente'}</span>
+          )}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -74,9 +83,14 @@ function ItemRow({ item, projectId, onEdit, onShare }: { item: Item; projectId: 
             aria-label="Visible para el cliente"
           />
         </label>
-        {item.kind === 'questionnaire' && (
+        {linkable && (
           <Button size="sm" variant="outline" className="gap-1.5" onClick={onShare}>
             <Link2 className="h-4 w-4" />Link
+          </Button>
+        )}
+        {item.kind === 'quote' && isModular(item) && (
+          <Button asChild size="sm" variant="outline" className="gap-1.5">
+            <Link href={`/portal/${projectId}/b/${item.id}`} target="_blank"><Eye className="h-4 w-4" />Ver</Link>
           </Button>
         )}
         {item.kind === 'questionnaire' && (
@@ -92,10 +106,8 @@ function ItemRow({ item, projectId, onEdit, onShare }: { item: Item; projectId: 
           onClick={async () => {
             if (!confirm(`¿Borrar "${item.title}"?`)) return;
             await deleteDoc(doc(db, 'items', item.id));
-            if (item.kind === 'questionnaire') {
-              await deleteDoc(doc(db, 'answers', item.id)).catch(() => undefined);
-              if (item.shareToken) await deleteDoc(doc(db, 'shares', item.shareToken)).catch(() => undefined);
-            }
+            if (item.kind === 'questionnaire') await deleteDoc(doc(db, 'answers', item.id)).catch(() => undefined);
+            if (linkable && item.shareToken) await deleteDoc(doc(db, 'shares', item.shareToken)).catch(() => undefined);
           }}
         >
           <Trash2 className="h-4 w-4" />
@@ -188,7 +200,7 @@ function ProjectAdmin({ projectId }: { projectId: string }) {
       <ShareDialog
         open={!!shareId}
         onOpenChange={(o) => { if (!o) setShareId(null); }}
-        item={(list.find((i) => i.id === shareId && i.kind === 'questionnaire') as QuestionnaireItem | undefined) ?? null}
+        item={(list.find((i) => i.id === shareId && (i.kind === 'questionnaire' || i.kind === 'quote')) as QuestionnaireItem | QuoteItem | undefined) ?? null}
         client={client.data}
         projectName={p.name}
       />

@@ -6,8 +6,8 @@ rules_version = '2';
 //   scripts/build-rules.mjs genera firestore.rules desde esta plantilla antes de desplegar.
 // - Cliente: un correo verificado que figura en clients/{id}.emails. Ve solo lo de ese cliente
 //   y solo lo marcado con visibility == 'client'.
-// - Link privado: quien tenga shares/{token} activo puede ver ese cuestionario y responderlo
-//   sin cuenta. El token es aleatorio (32 caracteres) y no se puede listar.
+// - Link privado: quien tenga shares/{token} activo puede ver ese cuestionario o presupuesto y
+//   responderlo sin cuenta. El token es aleatorio (32 caracteres) y no se puede listar.
 // - Cualquiera puede crear un lead (formulario "Cotiza tu plataforma"), con campos validados.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -33,9 +33,9 @@ service cloud.firestore {
     function sharedWithMe(data) {
       return data.visibility == 'client' && isMember(data.clientId);
     }
-    // El link privado de un cuestionario está activo y apunta a ese cuestionario.
+    // El link privado de un cuestionario o presupuesto está activo y apunta a ese elemento.
     function linkOpen(data, itemId) {
-      return data.kind == 'questionnaire'
+      return data.kind in ['questionnaire', 'quote']
         && data.get('shareToken', null) is string
         && get(/databases/$(database)/documents/shares/$(data.shareToken)).data.active == true
         && get(/databases/$(database)/documents/shares/$(data.shareToken)).data.itemId == itemId;
@@ -67,20 +67,34 @@ service cloud.firestore {
       allow list: if isAdmin() || sharedWithMe(resource.data);
       allow get: if isAdmin() || sharedWithMe(resource.data) || linkOpen(resource.data, itemId);
       allow create, delete: if isAdmin();
-      // El cliente solo puede aceptar o rechazar un presupuesto enviado.
-      allow update: if isAdmin() || (
-        sharedWithMe(resource.data)
-        && resource.data.kind == 'quote'
-        && resource.data.status == 'sent'
-        && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['status', 'decidedBy', 'decidedAt', 'decisionNote'])
-        && request.resource.data.status in ['accepted', 'rejected']
-        && request.resource.data.decidedBy == myEmail()
-        && request.resource.data.decidedAt == request.time
-        && (!('decisionNote' in request.resource.data)
-            || (request.resource.data.decisionNote is string
-                && request.resource.data.decisionNote.size() <= 2000))
-      );
+      // Respuesta a un presupuesto enviado: estado, quién, cuándo, comentario y módulos elegidos.
+      function validDecision() {
+        let d = request.resource.data;
+        return resource.data.kind == 'quote'
+          && resource.data.status == 'sent'
+          && d.status in ['accepted', 'rejected']
+          && d.decidedAt == request.time
+          && (!('decisionNote' in d) || (d.decisionNote is string && d.decisionNote.size() <= 2000))
+          && (!('selection' in d) || (d.selection is list && d.selection.size() <= 100))
+          && (!('decidedTotal' in d) || d.decidedTotal is number)
+          && (!('decidedExpress' in d) || d.decidedExpress is bool);
+      }
+      allow update: if isAdmin()
+        // El cliente con cuenta solo puede aceptar o rechazar, firmando con su correo.
+        || (sharedWithMe(resource.data)
+            && validDecision()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['status', 'decidedBy', 'decidedAt', 'decisionNote', 'selection', 'decidedTotal', 'decidedExpress'])
+            && request.resource.data.decidedBy == myEmail())
+        // Por el link: una sola respuesta, y demuestra que tiene el token al escribirlo.
+        || (linkOpen(resource.data, itemId)
+            && validDecision()
+            && !('decisionToken' in resource.data)
+            && request.resource.data.decisionToken == resource.data.shareToken
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['status', 'decidedBy', 'decidedAt', 'decisionNote', 'selection', 'decidedTotal', 'decidedExpress', 'decisionToken'])
+            && request.resource.data.decidedBy is string
+            && request.resource.data.decidedBy.size() <= 160);
     }
 
     // Respuestas de un cuestionario: un documento por cuestionario, compartido por el equipo del cliente.

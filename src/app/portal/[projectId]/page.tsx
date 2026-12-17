@@ -3,18 +3,21 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { collection, query, where } from 'firebase/firestore';
-import { ArrowLeft, ArrowRight, ClipboardList, ExternalLink, FileText, StickyNote } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ClipboardList, ExternalLink, FileText, Receipt, StickyNote } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PortalShell, PageLoading, EmptyState } from '@/components/portal/shell';
 import { RequireSession } from '@/components/portal/login';
 import { ProjectStatusBadge } from '@/components/portal/badges';
-import { QuoteView } from '@/components/portal/quote';
+import { QuoteStatusBadge, QuoteView } from '@/components/portal/quote';
 import { firebase } from '@/lib/firebase';
 import { useLiveDoc, useLiveQuery } from '@/lib/portal/hooks';
 import { usePortalT } from '@/lib/portal/i18n';
 import {
   byNewest,
   countQuestions,
+  formatMoney,
+  isModular,
+  quoteTotal,
   type Answers,
   type DocItem,
   type Item,
@@ -60,6 +63,33 @@ function QuestionnaireCard({ item, projectId }: { item: QuestionnaireItem; proje
       </div>
       <span className="inline-flex items-center gap-1.5 text-sm font-medium">
         {done ? t('review') : t('answer')}
+        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+      </span>
+    </Link>
+  );
+}
+
+// Presupuesto por módulos: se abre en su propia página, que necesita más ancho.
+function BudgetCard({ item, projectId }: { item: QuoteItem; projectId: string }) {
+  const { t, lang } = usePortalT();
+  const open = item.status === 'sent';
+  return (
+    <Link
+      href={`/portal/${projectId}/b/${item.id}`}
+      className="group flex flex-col gap-4 rounded-2xl border bg-card p-5 transition-all hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lg md:flex-row md:items-center md:p-6"
+    >
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/5 text-primary">
+        <Receipt className="h-5 w-5" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h3 className="font-headline text-lg font-semibold leading-snug">{item.title}</h3>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <QuoteStatusBadge status={item.status} />
+          <span className="text-sm tabular-nums text-muted-foreground">{formatMoney(quoteTotal(item), item.currency, lang)}</span>
+        </div>
+      </div>
+      <span className="inline-flex items-center gap-1.5 text-sm font-medium">
+        {open ? t('bRespond') : t('bView')}
         <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
       </span>
     </Link>
@@ -180,7 +210,9 @@ function ProjectView({ projectId }: { projectId: string }) {
           )}
           {quotes.length > 0 && (
             <Section title={t('quotes')}>
-              {quotes.map((i) => <QuoteView key={i.id} quote={i} projectName={p.name} canDecide />)}
+              {quotes.map((i) =>
+                isModular(i) ? <BudgetCard key={i.id} item={i} projectId={projectId} /> : <QuoteView key={i.id} quote={i} projectName={p.name} canDecide />,
+              )}
             </Section>
           )}
           {docs.length > 0 && (

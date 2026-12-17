@@ -10,8 +10,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useToast } from '@/hooks/use-toast';
 import { firebase } from '@/lib/firebase';
 import { useLiveDoc } from '@/lib/portal/hooks';
-import { gmailComposeUrl, mailtoUrl, shareEmail } from '@/lib/portal/share-email';
-import { countQuestions, type Client, type QuestionnaireItem, type Share } from '@/lib/portal/types';
+import { gmailComposeUrl, mailtoUrl, quoteEmail, shareEmail } from '@/lib/portal/share-email';
+import {
+  countQuestions, defaultSelection, formatMoney, modulesTotal, type Client, type QuestionnaireItem, type QuoteItem, type Share,
+} from '@/lib/portal/types';
 
 /** 24 bytes aleatorios en base64url: 32 caracteres, imposible de adivinar. */
 function newToken() {
@@ -32,7 +34,7 @@ export function ShareDialog({
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  item: QuestionnaireItem | null;
+  item: QuestionnaireItem | QuoteItem | null;
   client: Client | null;
   projectName: string;
 }) {
@@ -48,6 +50,7 @@ export function ShareDialog({
   }, [open, client?.name]);
 
   if (!item) return null;
+  const isQuote = item.kind === 'quote';
   const active = !!item.shareToken && share.data?.active === true;
   const url = active ? linkFor(item.shareToken!) : '';
 
@@ -76,7 +79,7 @@ export function ShareDialog({
 
   const disable = async () => {
     if (!item.shareToken) return;
-    if (!confirm('¿Desactivar el link? Quien lo tenga ya no va a poder abrirlo. Las respuestas quedan guardadas.')) return;
+    if (!confirm(`¿Desactivar el link? Quien lo tenga ya no va a poder abrirlo. ${isQuote ? 'Su respuesta queda guardada.' : 'Las respuestas quedan guardadas.'}`)) return;
     setBusy(true);
     try {
       const b = writeBatch(db);
@@ -88,14 +91,25 @@ export function ShareDialog({
     }
   };
 
-  const { subject, body } = shareEmail({
-    name: share.data?.label || label,
-    projectName,
-    title: item.title,
-    url,
-    questions: countQuestions(item.sections || []),
-    sections: (item.sections || []).length,
-  });
+  const name = share.data?.label || label;
+  const { subject, body } = item.kind === 'quote'
+    ? quoteEmail({
+        name,
+        projectName,
+        title: item.title,
+        url,
+        base: formatMoney(modulesTotal(item, defaultSelection(item)), item.currency, 'es'),
+        optional: (item.modules || []).filter((m) => !m.required).length,
+        validUntil: item.validUntil,
+      })
+    : shareEmail({
+        name,
+        projectName,
+        title: item.title,
+        url,
+        questions: countQuestions(item.sections || []),
+        sections: (item.sections || []).length,
+      });
   const to = client?.emails || [];
 
   const copy = async (what: 'link' | 'mail') => {
@@ -110,8 +124,11 @@ export function ShareDialog({
         <DialogHeader>
           <DialogTitle>Link para responder sin cuenta</DialogTitle>
           <DialogDescription>
-            Quien tenga el link puede ver y responder <strong>solo este cuestionario</strong>. Las respuestas llegan acá, igual que
-            desde el portal. Lo puedes desactivar cuando quieras.
+            {isQuote ? (
+              <>Quien tenga el link puede ver <strong>solo este presupuesto</strong>, elegir módulos y aceptarlo o no, una sola vez. La respuesta llega acá. Lo puedes desactivar cuando quieras.</>
+            ) : (
+              <>Quien tenga el link puede ver y responder <strong>solo este cuestionario</strong>. Las respuestas llegan acá, igual que desde el portal. Lo puedes desactivar cuando quieras.</>
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -125,7 +142,7 @@ export function ShareDialog({
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Para: <strong>{share.data?.label || 'sin nombre'}</strong> · sus respuestas se firman como “{share.data?.label || 'Link'} · link”.
+              Para: <strong>{share.data?.label || 'sin nombre'}</strong> · {isQuote ? 'su respuesta se firma' : 'sus respuestas se firman'} como “{share.data?.label || 'Link'} · link”.
             </p>
             <div className="rounded-xl border bg-muted/30">
               <div className="border-b px-3.5 py-2.5 text-xs">
@@ -156,7 +173,10 @@ export function ShareDialog({
           <div className="space-y-2">
             <Label htmlFor="share-label">¿Para quién es?</Label>
             <Input id="share-label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} placeholder="Angelo" />
-            <p className="text-xs text-muted-foreground">Aparece en el saludo y firma sus respuestas.</p>
+            <p className="text-xs text-muted-foreground">Aparece en el saludo y firma {isQuote ? 'su respuesta' : 'sus respuestas'}.</p>
+            {isQuote && item.status === 'draft' && (
+              <p className="text-xs font-medium text-amber-700 dark:text-amber-300">Está en borrador: pásalo a “Enviado” para que el link lo muestre.</p>
+            )}
           </div>
         )}
 

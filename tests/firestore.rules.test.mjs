@@ -179,6 +179,52 @@ test('link privado: sin cuenta se abre y se responde solo ese cuestionario', asy
   await assertSucceeds(setDoc(doc(as(ADMIN), 'shares/nuevo'), { itemId: 'q', active: true }));
 });
 
+test('presupuesto por link: se abre sin cuenta y se responde una sola vez', async () => {
+  const TOKEN = 'tok_presupuesto_abcdefghijklmnopqrst';
+  const base = { clientId: 'acme', projectId: 'p1', kind: 'quote', visibility: 'private', status: 'sent', currency: 'USD', lines: [] };
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'items/bq'), { ...base, modules: [{ id: 'mvp', amount: 100, required: true }], shareToken: TOKEN });
+    await setDoc(doc(db, 'shares/' + TOKEN), { itemId: 'bq', clientId: 'acme', projectId: 'p1', label: 'Angelo', active: true });
+    await setDoc(doc(db, 'items/bqDraft'), { ...base, status: 'draft', shareToken: TOKEN });
+  });
+  const db = anon();
+  const ok = {
+    status: 'accepted', decidedBy: 'Angelo · link', decidedAt: serverTimestamp(),
+    selection: ['mvp', 'ia1'], decidedTotal: 2025, decidedExpress: true, decisionNote: 'Vamos', decisionToken: TOKEN,
+  };
+  await assertSucceeds(getDoc(doc(db, 'items/bq')));
+  // Sin el token, con otro token, con campos de más o tocando precios: no.
+  const { decisionToken, ...noToken } = ok;
+  await assertFails(updateDoc(doc(db, 'items/bq'), noToken));
+  await assertFails(updateDoc(doc(db, 'items/bq'), { ...ok, decisionToken: 'otro' }));
+  await assertFails(updateDoc(doc(db, 'items/bq'), { ...ok, modules: [] }));
+  await assertFails(updateDoc(doc(db, 'items/bq'), { ...ok, status: 'sent' }));
+  await assertFails(updateDoc(doc(db, 'items/bq'), { ...ok, selection: 'mvp' }));
+  await assertFails(updateDoc(doc(db, 'items/bq'), { ...ok, decidedBy: 'x'.repeat(161) }));
+  await assertFails(updateDoc(doc(db, 'items/bq'), { ...ok, decidedExpress: 'si' }));
+  // El link apunta a "bq": otro presupuesto con el mismo token guardado no se abre ni se responde.
+  await assertFails(getDoc(doc(db, 'items/bqDraft')));
+  await assertFails(updateDoc(doc(db, 'items/bqDraft'), ok));
+  await assertSucceeds(updateDoc(doc(db, 'items/bq'), ok));
+  // Ya respondió: no se puede cambiar, ni aunque el admin lo vuelva a "sent" sin limpiar el token.
+  await assertFails(updateDoc(doc(db, 'items/bq'), { ...ok, status: 'rejected' }));
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), 'items/bq'), { status: 'sent' });
+  });
+  await assertFails(updateDoc(doc(db, 'items/bq'), { status: 'rejected', decidedBy: 'Otro', decidedAt: serverTimestamp() }));
+  // El miembro con cuenta también puede elegir módulos, firmando con su correo y sin token.
+  await assertSucceeds(updateDoc(doc(as('ana@acme.com'), 'items/quote'), {
+    status: 'accepted', decidedBy: 'ana@acme.com', decidedAt: serverTimestamp(), selection: ['mvp'], decidedTotal: 100,
+  }));
+  // Al desactivar el link se cierra.
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), 'items/bq'), { status: 'sent', decisionToken: null });
+    await updateDoc(doc(ctx.firestore(), 'shares/' + TOKEN), { active: false });
+  });
+  await assertFails(getDoc(doc(db, 'items/bq')));
+});
+
 test('leads: cualquiera crea uno válido; solo el admin los lee', async () => {
   const lead = {
     name: 'Laura', email: 'laura@x.com', company: 'X', answers: { type: 'saas' },

@@ -1,4 +1,4 @@
-// Email que acompaña el link privado de un cuestionario. Lo manda Fer desde su correo.
+// Emails que acompañan el link privado de un cuestionario o un presupuesto. Los manda Fer desde su correo.
 // Sin dependencias, para poder usarlo también desde scripts.
 
 export interface ShareEmailInput {
@@ -37,6 +37,52 @@ export function shareEmail({ name, projectName, title, url, questions, sections 
     'Con tus respuestas te envío la propuesta con el alcance, el cronograma por hitos y el presupuesto.',
     '',
     'Cualquier duda, responde a este correo.',
+    '',
+    'Saludos,',
+    '',
+    'Fer Soliz',
+    'Desarrollo de producto',
+    'https://www.fersoliz.dev',
+  ].join('\n');
+  return { subject, body };
+}
+
+export interface QuoteEmailInput {
+  name: string;
+  projectName: string;
+  title: string;
+  url: string;
+  /** Total de lo que arranca marcado (lo incluido). */
+  base: string;
+  /** Cuántos módulos opcionales puede sumar. */
+  optional: number;
+  validUntil?: string;
+}
+
+// Email que acompaña el link de un presupuesto por módulos.
+export function quoteEmail({ name, projectName, title, url, base, optional, validUntil }: QuoteEmailInput) {
+  const first = name.trim().split(/\s+/)[0] || '';
+  const subject = `${projectName} · ${title}`;
+  const until = validUntil
+    ? new Date(`${validUntil}T12:00:00`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })
+    : '';
+  const body = [
+    `Hola${first ? ` ${first}` : ''}:`,
+    '',
+    `Te comparto el presupuesto de ${projectName}.`,
+    '',
+    `Lo armé por módulos. Lo incluido ya está marcado y suma ${base}.${optional ? ` Además hay ${optional} módulos opcionales, cada uno con su precio, que puedes sumar ahora o más adelante. El total se actualiza a medida que los marcas.` : ''}`,
+    '',
+    'Puedes verlo y responder aquí:',
+    url,
+    '',
+    '• No necesitas crear una cuenta.',
+    '• Al final eliges «Acepto el presupuesto» o «No por ahora», con un comentario si quieres cambiar algo.',
+    '• Tu respuesta me llega en el momento.',
+    '• El enlace es personal; te pido que no lo reenvíes.',
+    ...(until ? ['', `Los precios son válidos hasta el ${until}.`] : []),
+    '',
+    'Si prefieres verlo juntos, coordinamos una llamada corta.',
     '',
     'Saludos,',
     '',
