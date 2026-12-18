@@ -287,6 +287,8 @@ body {
 .bq-xp[aria-pressed="true"] .sw { background: var(--bq-warn); }
 .bq-xp[aria-pressed="true"] .sw i { left: 14px; }
 .bq-xp:disabled { cursor: default; }
+.bq-all[aria-pressed="true"] { border-color: var(--bq-live); background: var(--bq-live-soft); }
+.bq-all[aria-pressed="true"] .sw { background: var(--bq-live); }
 
 .bq-detail { display: flex; align-items: center; gap: 10px; height: clamp(48px, 7vh, 58px); background: var(--bq-card); border: 1px solid var(--bq-line); border-radius: 12px; padding: 8px 14px; box-shadow: var(--bq-shadow); font-size: 13px; color: var(--bq-ink2); }
 .bq-detail.xpon { border-color: var(--bq-warn); }
@@ -374,6 +376,8 @@ body {
   .bq-mxp[aria-pressed="true"] { border-color: var(--bq-warn); background: var(--bq-warn-soft); }
   .bq-mxp[aria-pressed="true"] .sw { background: var(--bq-warn); }
   .bq-mxp[aria-pressed="true"] .sw i { left: 19px; }
+  .bq-mxp.bq-all[aria-pressed="true"] { border-color: var(--bq-live); background: var(--bq-live-soft); }
+  .bq-mxp.bq-all[aria-pressed="true"] .sw { background: var(--bq-live); }
 
   .bq-grid { display: flex; flex-direction: column; gap: 14px; }
   .bq-col { display: contents; }
@@ -406,6 +410,7 @@ body {
   .bq-dock .sum { min-width: 0; }
   .bq-dock .sum b { display: block; font: 700 24px/1.1 var(--font-display), var(--font-sans), sans-serif; letter-spacing: -.02em; }
   .bq-dock .sum .xb { display: inline-block; vertical-align: middle; margin-left: 8px; font: 650 11px/1 var(--font-sans), sans-serif; font-style: normal; letter-spacing: .02em; color: #1a1205; background: var(--bq-warn); border-radius: 99px; padding: 4px 8px; }
+  .bq-dock .sum .xb.ab { color: #fff; background: var(--bq-live); }
   .bq-dock .sum span { display: block; font-size: 12.5px; line-height: 1.35; opacity: .75; }
   .bq-dock .go { flex-shrink: 0; background: var(--bq-live); color: #fff; font-weight: 650; font-size: 16px; border-radius: 14px; padding: 13px 20px; }
   .bq-dock .st { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; font-weight: 600; font-size: 14px; border-radius: 12px; padding: 9px 12px; background: rgba(255, 255, 255, .12); }

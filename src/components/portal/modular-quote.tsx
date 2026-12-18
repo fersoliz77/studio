@@ -113,6 +113,7 @@ export function ModularQuote({
   const open = canDecide && q.status === 'sent' && !decided;
   const KEY = `bq-${quote.id}`;
   const XP = quote.express;
+  const BD = quote.bundle;
 
   const [sel, setSel] = useState<string[]>(() =>
     quote.selection?.length ? closeSelection(quote, quote.selection) : defaultSelection(quote),
@@ -159,6 +160,14 @@ export function ModularQuote({
     setSel(closed);
     save(closed, fast);
   };
+  // "Todo": marca todos los módulos (si ya están todos, vuelve a lo que arranca marcado).
+  const toggleAll = () => {
+    if (!open || !BD) return;
+    const next = allOn ? closeSelection(quote, defaultSelection(quote)) : mods.map((m) => m.id);
+    setSel(next);
+    save(next, fast);
+    setHover('all');
+  };
   const toggleFast = () => {
     if (!open) return;
     setFast(!fast);
@@ -170,7 +179,13 @@ export function ModularQuote({
   const money = (n: number) => formatMoney(n, quote.currency, lang);
   const X = !!XP && fast;
   const base = modulesTotal(quote, sel);
-  const total = X ? Math.round(base * XP!.cost) : base;
+  // Con todo marcado se descuenta el pct (redondeado); el express se calcula sobre el precio de lista.
+  const allOn = !!BD && mods.length > 0 && mods.every((m) => sel.includes(m.id));
+  const bRound = BD?.round || 1;
+  const disc = allOn ? base - Math.round((base * (1 - BD!.pct)) / bRound) * bRound : 0;
+  const xpAmt = X ? Math.round(base * (XP!.cost - 1)) : 0;
+  const total = base - disc + xpAmt;
+  const allPct = BD ? Math.round(BD.pct * 100) : 0;
   const picked = mods.filter((m) => sel.includes(m.id));
   const hours = picked.reduce((s, m) => s + (m.hours || 0), 0);
   const calHours = X ? hours * XP!.time : hours;
@@ -205,7 +220,7 @@ export function ModularQuote({
 
   // Detalle del módulo bajo el mouse o con foco.
   const [hover, setHover] = useState<string | null>(null);
-  const hm = hover && hover !== 'xp' ? byId.get(hover) : undefined;
+  const hm = hover && hover !== 'xp' && hover !== 'all' ? byId.get(hover) : undefined;
 
   const [termsOpen, setTermsOpen] = useState(false);
   const [note, setNote] = useState('');
@@ -242,6 +257,7 @@ export function ModularQuote({
           `Proyecto: ${projectName || quote.heading || quote.projectId}`,
           `Total: ${money(total)} ${quote.currency} · ${weeksText} · ${days} días hábiles`,
           X ? `Express: sí (+${xpPct} %)` : '',
+          allOn ? `Todo: −${allPct} % (−${money(disc)})` : '',
           `Módulos extra: ${extras.length ? extras.map((m) => m.title).join(', ') : 'ninguno'}`,
           clean ? `Comentario: ${clean}` : '',
         ].filter(Boolean).join('\n'),
@@ -285,6 +301,21 @@ export function ModularQuote({
             <span><b>Express</b><small>{t('bExpressSub', { pct: xpPct })}</small></span>
           </button>
         )}
+        {BD && (
+          <button
+            type="button"
+            className="bq-xp bq-all"
+            aria-pressed={allOn}
+            disabled={!open}
+            onClick={toggleAll}
+            onMouseEnter={() => setHover('all')}
+            onFocus={() => setHover('all')}
+            onMouseLeave={() => setHover(null)}
+          >
+            <span className="sw" aria-hidden="true"><i /></span>
+            <span><b>{t('bAll')}</b><small>{t('bAllSub', { pct: allPct })}</small></span>
+          </button>
+        )}
         {!!quote.terms?.length && (
           <button type="button" className="bq-ghost" onClick={() => setTermsOpen(true)}>{t('bTerms')}</button>
         )}
@@ -318,10 +349,21 @@ export function ModularQuote({
           </span>
         </button>
       )}
+      {BD && (
+        <button type="button" className="bq-mxp bq-all" aria-pressed={allOn} disabled={!open} onClick={toggleAll}>
+          <span className="sw" aria-hidden="true"><i /></span>
+          <span className="tx">
+            <b>{t('bAll')} · −{allPct} %</b>
+            <small>{BD.label || t('bAllPick', { pct: allPct })}</small>
+          </span>
+        </button>
+      )}
 
       <div className={cn('bq-detail', hover === 'xp' && 'xpon')} aria-live="polite">
         {hover === 'xp' && XP ? (
           <><b>Express</b><span className="txt">{XP.explain || t('bExpressPick', { pct: xpPct })}</span></>
+        ) : hover === 'all' && BD ? (
+          <><b>{t('bAll')} · −{allPct} %</b><span className="txt">{BD.label || t('bAllPick', { pct: allPct })}</span></>
         ) : hm ? (
           <>
             <b>{hm.title}</b>
@@ -442,6 +484,7 @@ export function ModularQuote({
           <b className="num">
             {money(decided && typeof q.decidedTotal === 'number' ? q.decidedTotal : total)}
             {X && <i className="xb">Express</i>}
+            {allOn && <i className="xb ab">−{allPct} %</i>}
           </b>
           <span>{weeksText} · {t('bDays', { d: days })}</span>
         </div>
@@ -465,7 +508,8 @@ export function ModularQuote({
             <div><dt>{t('bPicked')}</dt><dd>{pickText.split(' · ')[0]}</dd></div>
             {!!extras.length && <div className="ex"><dd>{extras.map((m) => m.title).join(' · ')}</dd></div>}
             <div><dt>{t('bTime')}</dt><dd>{weeksText} · {t('bDays', { d: days })}</dd></div>
-            {X && <div><dt>Express</dt><dd>+{money(total - base)}</dd></div>}
+            {allOn && <div><dt>{t('bAll')} · −{allPct} %</dt><dd>−{money(disc)}</dd></div>}
+            {X && <div><dt>Express</dt><dd>+{money(xpAmt)}</dd></div>}
             <div className="tt"><dt>{t('bTotal')}</dt><dd className="num">{money(total)} {quote.currency}</dd></div>
           </dl>
           <textarea className="bq-ta" rows={3} maxLength={2000} placeholder={t('bComment')} aria-label={t('decisionNote')}

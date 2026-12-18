@@ -107,6 +107,13 @@ export interface QuoteExpress {
   explain?: string;
 }
 
+/** Descuento si el cliente marca todos los módulos (pct 0.1 = −10 %; round 50 = redondea a $50). */
+export interface QuoteBundle {
+  pct: number;
+  round?: number;
+  label?: string;
+}
+
 export interface QuoteItem extends ItemBase {
   kind: 'quote';
   currency: 'USD' | 'ARS';
@@ -128,6 +135,7 @@ export interface QuoteItem extends ItemBase {
   /** Título grande de la página (por ejemplo el nombre del producto). */
   heading?: string;
   express?: QuoteExpress;
+  bundle?: QuoteBundle;
   /** Nota al pie, con su título en negrita. */
   closing?: string;
   closingTitle?: string;

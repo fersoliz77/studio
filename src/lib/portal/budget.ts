@@ -6,7 +6,7 @@ import type { QuoteFact, QuoteGroup, QuoteItem, QuoteModule, QuoteTerm } from '.
 
 export type BudgetData = Pick<
   QuoteItem,
-  'intro' | 'groups' | 'modules' | 'terms' | 'facts' | 'hoursPerWeek' | 'depositPct' | 'heading' | 'express' | 'closing' | 'closingTitle'
+  'intro' | 'groups' | 'modules' | 'terms' | 'facts' | 'hoursPerWeek' | 'depositPct' | 'heading' | 'express' | 'bundle' | 'closing' | 'closingTitle'
 > & {
   title?: string;
   currency?: 'USD' | 'ARS';
@@ -77,12 +77,23 @@ export function parseBudget(input: unknown): { budget?: BudgetData; error?: stri
   const express = x && typeof x === 'object' && xTime > 0 && xTime < 1 && xCost >= 1 && xCost <= 3
     ? { time: xTime, cost: xCost, ...(str(x.explain, 600) ? { explain: str(x.explain, 600) } : {}) }
     : undefined;
+  const bd = d.bundle as Record<string, unknown> | undefined;
+  const bPct = Number(bd?.pct);
+  const bRound = Number(bd?.round);
+  const bundle = bd && typeof bd === 'object' && bPct > 0 && bPct <= 0.5
+    ? {
+        pct: bPct,
+        ...(Number.isFinite(bRound) && bRound >= 1 && bRound <= 1000 ? { round: Math.round(bRound) } : {}),
+        ...(str(bd.label, 400) ? { label: str(bd.label, 400) } : {}),
+      }
+    : undefined;
   return {
     budget: {
       ...(str(d.title, 200) ? { title: str(d.title, 200) } : {}),
       ...(str(d.intro) ? { intro: str(d.intro) } : {}),
       ...(str(d.heading, 120) ? { heading: str(d.heading, 120) } : {}),
       ...(express ? { express } : {}),
+      ...(bundle ? { bundle } : {}),
       ...(str(d.closing, 1200) ? { closing: str(d.closing, 1200) } : {}),
       ...(str(d.closingTitle, 80) ? { closingTitle: str(d.closingTitle, 80) } : {}),
       ...(d.currency === 'ARS' || d.currency === 'USD' ? { currency: d.currency } : {}),

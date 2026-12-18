@@ -107,7 +107,7 @@ export function ItemEditor({
         q?.modules?.length
           ? JSON.stringify({
               intro: q.intro, hoursPerWeek: q.hoursPerWeek, depositPct: q.depositPct, heading: q.heading,
-              express: q.express, closing: q.closing, closingTitle: q.closingTitle,
+              express: q.express, bundle: q.bundle, closing: q.closing, closingTitle: q.closingTitle,
               facts: q.facts, groups: q.groups, modules: q.modules, terms: q.terms,
             }, null, 2)
           : '',
@@ -194,7 +194,7 @@ export function ItemEditor({
         ...(b.depositPct !== undefined ? { depositPct: b.depositPct } : {}),
         // Lo opcional se guarda si viene; si el presupuesto ya existía y no viene, se borra.
         ...Object.fromEntries(
-          (['heading', 'express', 'closing', 'closingTitle'] as const)
+          (['heading', 'express', 'bundle', 'closing', 'closingTitle'] as const)
             .filter((k) => b[k] !== undefined || item)
             .map((k) => [k, b[k] ?? deleteField()]),
         ),
